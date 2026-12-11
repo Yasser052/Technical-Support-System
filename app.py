@@ -47,7 +47,6 @@ cursor.execute("""
 """)
 conn.commit()
 
-# ترقية تلقائية لقاعدة البيانات بالأعمدة المعتمدة فقط
 NEW_COLUMNS = {
     "expected_delivery": "''",
     "discount_val": "'0'",
@@ -221,7 +220,8 @@ def render_unified_document_card(
     card_html = (
         f'<style>'
         f'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap");'
-        f'body {{ margin:0; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
+        f':root {{ color-scheme: light; }}'
+        f'body {{ margin:0; background:#ffffff; color:#0f172a; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
         f'@media print {{ .no-print {{ display:none !important; }} }}'
         f'</style>'
         f'<div dir="{direction}" style="font-family:\'Cairo\',Segoe UI,Tahoma,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:18px 20px;color:#0f172a;box-shadow:0 8px 24px rgba(30,27,75,0.08);">'
@@ -299,7 +299,8 @@ def render_all_customers_single_invoice(df_src, is_rtl):
     card_html = (
         f'<style>'
         f'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap");'
-        f'body {{ margin:0; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
+        f':root {{ color-scheme: light; }}'
+        f'body {{ margin:0; background:#ffffff; color:#0f172a; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
         f'@media print {{ .no-print {{ display:none !important; }} }}'
         f'</style>'
         f'<div dir="{direction}" style="font-family:\'Cairo\',Segoe UI,Tahoma,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:20px;color:#0f172a;">'
@@ -442,8 +443,9 @@ TEXTS = {
         "banner_badge": "نظام إدارة العمليات والفوترة الضريبية • الإصدار الذكي",
         "banner_title": "🏢 نظام إدارة مركز الصيانة والدعم الفني",
         "banner_sub": "إدارة متكاملة للتذاكر، فحص الجودة (QA)، والفواتير الضريبية الموحدة",
-        "nav_label": "الأقسام:",
+        "nav_label": "اختر القسم:",
         "depts": ["الاستقبال", "الصيانة", "الحساب", "المدير", "نبذة عن الموقع"],
+        "dept_tabs": ["🛎️ الاستقبال", "🔧 الصيانة", "💳 الحساب", "🔐 المدير", "📌 نبذة عن الموقع"],
         "stage_lbl": {
             "Reception": "الاستقبال",
             "Maintenance": "الصيانة",
@@ -637,8 +639,9 @@ TEXTS = {
         "banner_badge": "Unified Operations & Tax Billing • Enterprise Edition",
         "banner_title": "🏢 IT Helpdesk & Maintenance System",
         "banner_sub": "End-to-end ticket lifecycle with QA checklist and 15% VAT tax invoicing",
-        "nav_label": "Departments:",
+        "nav_label": "Select Department:",
         "depts": ["Reception", "Maintenance", "Billing", "Manager", "About"],
+        "dept_tabs": ["🛎️ Reception", "🔧 Maintenance", "💳 Billing", "🔐 Manager", "📌 About"],
         "stage_lbl": {
             "Reception": "Reception",
             "Maintenance": "Maintenance",
@@ -866,14 +869,15 @@ st.set_page_config(
 
 top_l, top_r = st.columns([3, 2])
 with top_r:
-    lang_choice = st.radio(
+    lang_choice = st.segmented_control(
         "اللغة / Language",
         ["العربية", "English"],
-        index=0 if st.session_state.lang == "ar" else 1,
-        horizontal=True,
+        default="العربية" if st.session_state.lang == "ar" else "English",
+        selection_mode="single",
         label_visibility="collapsed",
     )
-st.session_state.lang = "ar" if lang_choice == "العربية" else "en"
+if lang_choice:
+    st.session_state.lang = "ar" if lang_choice == "العربية" else "en"
 t = TEXTS[st.session_state.lang]
 
 border_prop = "border-right: 5px solid #818cf8;" if t["dir"] == "rtl" else "border-left: 5px solid #818cf8;"
@@ -883,14 +887,29 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-    html, body, [class*="css"], .stApp {{
-        font-family: 'Cairo', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    /* إجبار الوضع النهاري فقط (Force Light Mode Only) */
+    :root, html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+        color-scheme: light !important;
     }}
 
-    .stApp {{
+    html, body, [class*="css"], .stApp {{
+        font-family: 'Cairo', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        color: #0f172a !important;
+    }}
+
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
         direction: {t["dir"]};
         text-align: {t["align"]};
-        background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+        background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%) !important;
+        color: #0f172a !important;
+    }}
+
+    header[data-testid="stHeader"] {{
+        background: rgba(248, 250, 252, 0.85) !important;
+        backdrop-filter: blur(8px);
+    }}
+
+    .stMarkdown, .stMarkdown p, .stMarkdown li, label, span, div[data-testid="stText"] {{
         color: #0f172a;
     }}
 
@@ -900,9 +919,10 @@ st.markdown(
         padding-bottom: 3.5rem;
     }}
 
+    /* البنر الرئيسي */
     .app-banner {{
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #3730a3 100%);
-        color: #ffffff;
+        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #3730a3 100%) !important;
+        color: #ffffff !important;
         padding: 24px 26px;
         border-radius: 18px;
         margin-bottom: 16px;
@@ -913,9 +933,9 @@ st.markdown(
     }}
     .banner-pill {{
         display: inline-block;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        color: #e0e7ff;
+        background: rgba(255, 255, 255, 0.14) !important;
+        border: 1px solid rgba(255, 255, 255, 0.24) !important;
+        color: #e0e7ff !important;
         font-size: 11.5px;
         font-weight: 700;
         padding: 3px 12px;
@@ -931,73 +951,108 @@ st.markdown(
     }}
     .app-banner p {{
         margin: 0;
-        color: #c7d2fe;
+        color: #c7d2fe !important;
         font-size: 13.5px;
         font-weight: 500;
     }}
 
-    .nav-card {{
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
+    /* شريط الأقسام العصري (Segmented Control / Pills) */
+    .nav-shell {{
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
         border-radius: 16px;
-        padding: 12px 16px;
+        padding: 12px 14px;
         margin-bottom: 14px;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
     }}
-    div[data-testid="stRadio"] > div[role="radiogroup"] {{
-        gap: 8px;
-        flex-wrap: wrap;
+    .nav-title {{
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #475569 !important;
+        margin-bottom: 8px;
     }}
-    div[data-testid="stRadio"] > div[role="radiogroup"] > label {{
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 6px 14px;
-        transition: all 0.18s ease;
+    div[data-testid="stButtonGroup"] {{
+        width: 100%;
     }}
-    div[data-testid="stRadio"] > div[role="radiogroup"] > label:hover {{
-        border-color: #6366f1;
-        background: #eef2ff;
+    div[data-testid="stButtonGroup"] > div {{
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        background: #f1f5f9 !important;
+        padding: 6px !important;
+        border-radius: 13px !important;
+        border: 1px solid #e2e8f0 !important;
+    }}
+    div[data-testid="stButtonGroup"] button {{
+        flex: 1 1 auto !important;
+        border-radius: 10px !important;
+        padding: 9px 14px !important;
+        font-size: 13.5px !important;
+        font-weight: 700 !important;
+        border: none !important;
+        background: transparent !important;
+        color: #334155 !important;
+        transition: all 0.18s ease !important;
+    }}
+    div[data-testid="stButtonGroup"] button:hover {{
+        background: #ffffff !important;
+        color: #4f46e5 !important;
+    }}
+    div[data-testid="stButtonGroup"] button[aria-checked="true"],
+    div[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] {{
+        background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 10px rgba(79, 70, 229, 0.28) !important;
+    }}
+    div[data-testid="stButtonGroup"] button[aria-checked="true"] p,
+    div[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] p {{
+        color: #ffffff !important;
     }}
 
+    /* شريط التذكرة النشطة */
     .active-strip {{
-        background: linear-gradient(90deg, #eef2ff 0%, #f5f3ff 100%);
-        border: 1px solid #c7d2fe;
-        border-inline-start: 4px solid #4f46e5;
+        background: linear-gradient(90deg, #eef2ff 0%, #f5f3ff 100%) !important;
+        border: 1px solid #c7d2fe !important;
+        border-inline-start: 4px solid #4f46e5 !important;
         border-radius: 12px;
         padding: 11px 16px;
         margin-bottom: 16px;
         font-size: 13.5px;
-        color: #1e1b4b;
+        color: #1e1b4b !important;
         box-shadow: 0 2px 6px rgba(79, 70, 229, 0.06);
     }}
     .pill-id {{
-        background: #4f46e5;
-        color: #ffffff;
+        background: #4f46e5 !important;
+        color: #ffffff !important;
         padding: 2px 10px;
         border-radius: 999px;
         font-weight: 700;
         font-size: 12.5px;
     }}
 
+    /* الحاويات والبطاقات بالوضع النهاري فقط */
     div[data-testid="stVerticalBlockBorderWrapper"] {{
-        background-color: #ffffff;
+        background-color: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
         border-radius: 16px !important;
         padding: 6px !important;
         box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
     }}
 
+    /* الأزرار */
     .stButton > button[kind="primary"] {{
-        background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
-        color: #ffffff;
-        border: none;
-        font-weight: 700;
+        background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
+        color: #ffffff !important;
+        border: none !important;
+        font-weight: 700 !important;
         box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
     }}
+    .stButton > button[kind="primary"] p {{
+        color: #ffffff !important;
+    }}
     .stButton > button[kind="primary"]:hover {{
-        background: linear-gradient(135deg, #4338ca 0%, #312e81 100%);
-        color: #ffffff;
+        background: linear-gradient(135deg, #4338ca 0%, #312e81 100%) !important;
+        color: #ffffff !important;
         transform: translateY(-1px);
     }}
     .stButton > button {{
@@ -1006,21 +1061,22 @@ st.markdown(
         font-size: 14.5px;
         font-weight: 600;
         border-radius: 11px;
-        background-color: #ffffff;
-        color: #1e1b4b;
-        border: 1px solid #cbd5e1;
+        background-color: #ffffff !important;
+        color: #1e1b4b !important;
+        border: 1px solid #cbd5e1 !important;
         transition: all 0.18s ease;
     }}
     .stButton > button:hover {{
-        border-color: #4f46e5;
-        background-color: #eef2ff;
-        color: #3730a3;
+        border-color: #4f46e5 !important;
+        background-color: #eef2ff !important;
+        color: #3730a3 !important;
     }}
 
+    /* بطاقات المؤشرات KPI */
     div[data-testid="stMetric"] {{
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-top: 3.5px solid #4f46e5;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-top: 3.5px solid #4f46e5 !important;
         border-radius: 14px;
         padding: 14px 16px;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
@@ -1028,36 +1084,44 @@ st.markdown(
     div[data-testid="stMetricValue"] {{
         font-size: 20px;
         font-weight: 800;
-        color: #1e1b4b;
+        color: #1e1b4b !important;
     }}
     div[data-testid="stMetricLabel"] {{
-        color: #64748b;
+        color: #64748b !important;
         font-size: 12.5px;
         font-weight: 600;
     }}
 
+    /* تثبيت الألوان النهارية للحقول والقوائم المنسدلة */
     div[data-baseweb="input"] > div,
     div[data-baseweb="select"] > div,
-    textarea {{
+    textarea,
+    input {{
         border-radius: 10px !important;
         border-color: #cbd5e1 !important;
         background-color: #f8fafc !important;
+        color: #0f172a !important;
+    }}
+    ul[role="listbox"], li[role="option"] {{
+        background-color: #ffffff !important;
+        color: #0f172a !important;
     }}
     div[data-testid="stDataFrame"] {{
-        border: 1px solid #e2e8f0;
+        border: 1px solid #e2e8f0 !important;
         border-radius: 12px;
         overflow: hidden;
+        background-color: #ffffff !important;
     }}
 
     .audit-item {{
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-inline-start: 3.5px solid #6366f1;
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        border-inline-start: 3.5px solid #6366f1 !important;
         border-radius: 8px;
         padding: 7px 12px;
         margin-bottom: 6px;
         font-size: 12.5px;
-        color: #334155;
+        color: #334155 !important;
     }}
     </style>
     """,
@@ -1075,18 +1139,23 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-with st.container():
-    st.markdown('<div class="nav-card">', unsafe_allow_html=True)
-    selected_dept_label = st.radio(
-        t["nav_label"],
-        t["depts"],
-        index=st.session_state.active_dept_idx,
-        horizontal=True,
-    )
-    st.markdown('</div>', unsafe_allow_html=True)
+# شريط اختيار الأقسام المطور (Segmented Control)
+st.markdown(f'<div class="nav-shell"><div class="nav-title">{t["nav_label"]}</div>', unsafe_allow_html=True)
+current_tab_default = t["dept_tabs"][st.session_state.active_dept_idx]
+selected_tab = st.segmented_control(
+    t["nav_label"],
+    t["dept_tabs"],
+    default=current_tab_default,
+    selection_mode="single",
+    label_visibility="collapsed",
+)
+st.markdown("</div>", unsafe_allow_html=True)
 
-dept_idx = t["depts"].index(selected_dept_label)
-st.session_state.active_dept_idx = dept_idx
+if selected_tab and selected_tab in t["dept_tabs"]:
+    dept_idx = t["dept_tabs"].index(selected_tab)
+    st.session_state.active_dept_idx = dept_idx
+else:
+    dept_idx = st.session_state.active_dept_idx
 
 df_all = pd.read_sql_query("SELECT * FROM tickets", conn)
 if not df_all.empty:
