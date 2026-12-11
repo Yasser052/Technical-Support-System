@@ -443,7 +443,6 @@ TEXTS = {
         "banner_badge": "نظام إدارة العمليات والفوترة الضريبية • الإصدار الذكي",
         "banner_title": "🏢 نظام إدارة مركز الصيانة والدعم الفني",
         "banner_sub": "إدارة متكاملة للتذاكر، فحص الجودة (QA)، والفواتير الضريبية الموحدة",
-        "nav_label": "اختر القسم:",
         "depts": ["الاستقبال", "الصيانة", "الحساب", "المدير", "نبذة عن الموقع"],
         "dept_tabs": ["🛎️ الاستقبال", "🔧 الصيانة", "💳 الحساب", "🔐 المدير", "📌 نبذة عن الموقع"],
         "stage_lbl": {
@@ -639,7 +638,6 @@ TEXTS = {
         "banner_badge": "Unified Operations & Tax Billing • Enterprise Edition",
         "banner_title": "🏢 IT Helpdesk & Maintenance System",
         "banner_sub": "End-to-end ticket lifecycle with QA checklist and 15% VAT tax invoicing",
-        "nav_label": "Select Department:",
         "depts": ["Reception", "Maintenance", "Billing", "Manager", "About"],
         "dept_tabs": ["🛎️ Reception", "🔧 Maintenance", "💳 Billing", "🔐 Manager", "📌 About"],
         "stage_lbl": {
@@ -867,19 +865,18 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-top_l, top_r = st.columns([3, 2])
-with top_r:
-    lang_choice = st.segmented_control(
-        "اللغة / Language",
-        ["العربية", "English"],
-        default="العربية" if st.session_state.lang == "ar" else "English",
-        selection_mode="single",
-        label_visibility="collapsed",
-    )
-if lang_choice:
-    st.session_state.lang = "ar" if lang_choice == "العربية" else "en"
-t = TEXTS[st.session_state.lang]
+# تبديل اللغة بأزرار أنيقة بدلاً من الدوائر
+_, lang_col1, lang_col2 = st.columns([4, 1.3, 1.3])
+with lang_col1:
+    if st.button("🇸🇦 العربية", type="primary" if st.session_state.lang == "ar" else "secondary", key="btn_lang_ar"):
+        st.session_state.lang = "ar"
+        st.rerun()
+with lang_col2:
+    if st.button("🇬🇧 English", type="primary" if st.session_state.lang == "en" else "secondary", key="btn_lang_en"):
+        st.session_state.lang = "en"
+        st.rerun()
 
+t = TEXTS[st.session_state.lang]
 border_prop = "border-right: 5px solid #818cf8;" if t["dir"] == "rtl" else "border-left: 5px solid #818cf8;"
 
 st.markdown(
@@ -887,7 +884,7 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-    /* إجبار الوضع النهاري فقط (Force Light Mode Only) */
+    /* فرض الوضع النهاري فقط (Light Mode Only) */
     :root, html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
         color-scheme: light !important;
     }}
@@ -905,7 +902,7 @@ st.markdown(
     }}
 
     header[data-testid="stHeader"] {{
-        background: rgba(248, 250, 252, 0.85) !important;
+        background: rgba(248, 250, 252, 0.9) !important;
         backdrop-filter: blur(8px);
     }}
 
@@ -915,20 +912,17 @@ st.markdown(
 
     .block-container {{
         max-width: 860px;
-        padding-top: 1.3rem;
+        padding-top: 1.1rem;
         padding-bottom: 3.5rem;
     }}
 
-    /* البنر الرئيسي */
     .app-banner {{
         background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #3730a3 100%) !important;
         color: #ffffff !important;
-        padding: 24px 26px;
+        padding: 22px 24px;
         border-radius: 18px;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
         box-shadow: 0 12px 28px -6px rgba(30, 27, 75, 0.25);
-        position: relative;
-        overflow: hidden;
         {border_prop}
     }}
     .banner-pill {{
@@ -945,77 +939,22 @@ st.markdown(
     .app-banner h2 {{
         margin: 0 0 6px 0;
         color: #ffffff !important;
-        font-size: 23px;
+        font-size: 22px;
         font-weight: 800;
-        letter-spacing: -0.2px;
     }}
     .app-banner p {{
         margin: 0;
         color: #c7d2fe !important;
         font-size: 13.5px;
-        font-weight: 500;
     }}
 
-    /* شريط الأقسام العصري (Segmented Control / Pills) */
-    .nav-shell {{
-        background: #ffffff !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 16px;
-        padding: 12px 14px;
-        margin-bottom: 14px;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-    }}
-    .nav-title {{
-        font-size: 12.5px;
-        font-weight: 700;
-        color: #475569 !important;
-        margin-bottom: 8px;
-    }}
-    div[data-testid="stButtonGroup"] {{
-        width: 100%;
-    }}
-    div[data-testid="stButtonGroup"] > div {{
-        display: flex !important;
-        flex-wrap: wrap !important;
-        gap: 6px !important;
-        background: #f1f5f9 !important;
-        padding: 6px !important;
-        border-radius: 13px !important;
-        border: 1px solid #e2e8f0 !important;
-    }}
-    div[data-testid="stButtonGroup"] button {{
-        flex: 1 1 auto !important;
-        border-radius: 10px !important;
-        padding: 9px 14px !important;
-        font-size: 13.5px !important;
-        font-weight: 700 !important;
-        border: none !important;
-        background: transparent !important;
-        color: #334155 !important;
-        transition: all 0.18s ease !important;
-    }}
-    div[data-testid="stButtonGroup"] button:hover {{
-        background: #ffffff !important;
-        color: #4f46e5 !important;
-    }}
-    div[data-testid="stButtonGroup"] button[aria-checked="true"],
-    div[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] {{
-        background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 10px rgba(79, 70, 229, 0.28) !important;
-    }}
-    div[data-testid="stButtonGroup"] button[aria-checked="true"] p,
-    div[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] p {{
-        color: #ffffff !important;
-    }}
-
-    /* شريط التذكرة النشطة */
     .active-strip {{
         background: linear-gradient(90deg, #eef2ff 0%, #f5f3ff 100%) !important;
         border: 1px solid #c7d2fe !important;
         border-inline-start: 4px solid #4f46e5 !important;
         border-radius: 12px;
         padding: 11px 16px;
+        margin-top: 6px;
         margin-bottom: 16px;
         font-size: 13.5px;
         color: #1e1b4b !important;
@@ -1030,7 +969,6 @@ st.markdown(
         font-size: 12.5px;
     }}
 
-    /* الحاويات والبطاقات بالوضع النهاري فقط */
     div[data-testid="stVerticalBlockBorderWrapper"] {{
         background-color: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
@@ -1039,7 +977,6 @@ st.markdown(
         box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
     }}
 
-    /* الأزرار */
     .stButton > button[kind="primary"] {{
         background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
         color: #ffffff !important;
@@ -1053,17 +990,16 @@ st.markdown(
     .stButton > button[kind="primary"]:hover {{
         background: linear-gradient(135deg, #4338ca 0%, #312e81 100%) !important;
         color: #ffffff !important;
-        transform: translateY(-1px);
     }}
     .stButton > button {{
         width: 100%;
-        min-height: 45px;
-        font-size: 14.5px;
-        font-weight: 600;
-        border-radius: 11px;
+        min-height: 44px;
+        font-size: 13.5px;
+        font-weight: 700;
+        border-radius: 12px;
         background-color: #ffffff !important;
         color: #1e1b4b !important;
-        border: 1px solid #cbd5e1 !important;
+        border: 1.5px solid #cbd5e1 !important;
         transition: all 0.18s ease;
     }}
     .stButton > button:hover {{
@@ -1072,7 +1008,6 @@ st.markdown(
         color: #3730a3 !important;
     }}
 
-    /* بطاقات المؤشرات KPI */
     div[data-testid="stMetric"] {{
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
@@ -1092,7 +1027,6 @@ st.markdown(
         font-weight: 600;
     }}
 
-    /* تثبيت الألوان النهارية للحقول والقوائم المنسدلة */
     div[data-baseweb="input"] > div,
     div[data-baseweb="select"] > div,
     textarea,
@@ -1139,23 +1073,21 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# شريط اختيار الأقسام المطور (Segmented Control)
-st.markdown(f'<div class="nav-shell"><div class="nav-title">{t["nav_label"]}</div>', unsafe_allow_html=True)
-current_tab_default = t["dept_tabs"][st.session_state.active_dept_idx]
-selected_tab = st.segmented_control(
-    t["nav_label"],
-    t["dept_tabs"],
-    default=current_tab_default,
-    selection_mode="single",
-    label_visibility="collapsed",
-)
-st.markdown("</div>", unsafe_allow_html=True)
+# شريط اختيار الأقسام بأزرار بطاقات عصرية واضحة (Navigation Bar)
+nav_cols = st.columns(len(t["dept_tabs"]))
+for idx, tab_label in enumerate(t["dept_tabs"]):
+    with nav_cols[idx]:
+        is_active = (st.session_state.active_dept_idx == idx)
+        if st.button(
+            tab_label,
+            key=f"nav_dept_btn_{idx}",
+            type="primary" if is_active else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.active_dept_idx = idx
+            st.rerun()
 
-if selected_tab and selected_tab in t["dept_tabs"]:
-    dept_idx = t["dept_tabs"].index(selected_tab)
-    st.session_state.active_dept_idx = dept_idx
-else:
-    dept_idx = st.session_state.active_dept_idx
+dept_idx = st.session_state.active_dept_idx
 
 df_all = pd.read_sql_query("SELECT * FROM tickets", conn)
 if not df_all.empty:
