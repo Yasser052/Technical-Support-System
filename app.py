@@ -1,8 +1,9 @@
 import html
 import json
 import random
+import re
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
@@ -46,6 +47,20 @@ cursor.execute("""
 """)
 conn.commit()
 
+# ترقية تلقائية لقاعدة البيانات بالأعمدة المعتمدة فقط
+NEW_COLUMNS = {
+    "expected_delivery": "''",
+    "discount_val": "'0'",
+    "vat_included": "'1'",
+    "qa_checks": "'[]'",
+}
+cursor.execute("PRAGMA table_info(tickets)")
+existing_cols = {row[1] for row in cursor.fetchall()}
+for col_name, default_sql in NEW_COLUMNS.items():
+    if col_name not in existing_cols:
+        cursor.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} TEXT DEFAULT {default_sql}")
+conn.commit()
+
 
 def generate_unique_ticket_id():
     while True:
@@ -53,6 +68,29 @@ def generate_unique_ticket_id():
         cursor.execute("SELECT 1 FROM tickets WHERE ticket_id = ?", (tid,))
         if not cursor.fetchone():
             return tid
+
+
+def parse_sar_amount(val_str):
+    if not val_str:
+        return 0.0
+    cleaned = re.sub(r"[^\d.]", "", str(val_str).replace(",", ""))
+    try:
+        return float(cleaned) if cleaned else 0.0
+    except ValueError:
+        return 0.0
+
+
+def format_sar(num):
+    return f"{num:,.2f} SAR" if num % 1 != 0 else f"{int(num):,} SAR"
+
+
+def compute_billing_totals(base_cost_str, discount_str="0", apply_vat=True):
+    subtotal = parse_sar_amount(base_cost_str)
+    discount = min(parse_sar_amount(discount_str), subtotal)
+    net_after_disc = max(0.0, subtotal - discount)
+    vat_amt = round(net_after_disc * 0.15, 2) if apply_vat else 0.0
+    grand_total = round(net_after_disc + vat_amt, 2)
+    return subtotal, discount, vat_amt, grand_total
 
 
 def normalize_stage(val):
@@ -105,87 +143,111 @@ def render_unified_document_card(
     method_label="",
     final_amount="",
     is_paid=False,
+    subtotal_str="",
+    discount_str="",
+    vat_str="",
 ):
     direction = "rtl" if is_rtl else "ltr"
     e = html.escape
+    delivery_txt = str(row_dict.get("expected_delivery") or "-")
 
     if mode == "billing":
-        doc_title = "فاتورة الصيانة والدفع / Service Invoice"
+        doc_title = "فاتورة الصيانة والدفع الضريبية / Service Tax Invoice"
         badge_bg = "#dcfce7" if is_paid else "#fef3c7"
-        badge_fg = "#166534" if is_paid else "#92400e"
+        badge_fg = "#15803d" if is_paid else "#b45309"
+        badge_border = "#86efac" if is_paid else "#fcd34d"
         badge_text = str(pay_label)
         third_cell = (
-            f'<div><span style="color:#64748b;display:block;font-size:11px;">الفني / Technician</span>'
-            f'<strong>{e(str(row_dict.get("technician_name", "-")))}</strong></div>'
+            f'<div style="background:#ffffff;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;">'
+            f'<span style="color:#64748b;display:block;font-size:10.5px;">الفني / Technician</span>'
+            f'<strong style="color:#1e1b4b;">{e(str(row_dict.get("technician_name", "-")))}</strong></div>'
         )
         work_section = (
             f'<div style="margin-bottom:12px;">'
-            f'<div style="font-weight:700;color:#065f46;font-size:12.5px;margin-bottom:4px;">ما عمله الفني / Technician Work Done</div>'
-            f'<div style="background:#ecfdf5;border-inline-start:4px solid #10b981;padding:9px 11px;border-radius:8px;font-size:13px;">'
+            f'<div style="font-weight:700;color:#065f46;font-size:12.5px;margin-bottom:5px;">✅ ما عمله الفني / Technician Work Done</div>'
+            f'<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-inline-start:4px solid #10b981;padding:10px 12px;border-radius:10px;font-size:13px;color:#064e3b;">'
             f'{e(str(row_dict.get("repaired_text", "-")))}</div>'
             f'</div>'
         )
+        tax_breakdown_html = ""
+        if subtotal_str:
+            tax_breakdown_html = (
+                f'<div style="display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#334155;flex-wrap:wrap;gap:6px;">'
+                f'<span>المبلغ الأساسي: <strong>{e(subtotal_str)}</strong></span>'
+                f'<span>الخصم: <strong>{e(discount_str or "0 SAR")}</strong></span>'
+                f'<span>ضريبة القيمة المضافة (15%): <strong>{e(vat_str or "0 SAR")}</strong></span>'
+                f'</div>'
+            )
+
         footer_html = (
-            f'<div style="display:flex;justify-content:space-between;align-items:center;background:#0f294a;color:#ffffff;padding:12px 14px;border-radius:10px;gap:8px;flex-wrap:wrap;">'
-            f'<div style="font-size:12px;">'
-            f'<div>طريقة الدفع / Method: <strong>{e(str(method_label))}</strong></div>'
-            f'<div style="color:#cffafe;margin-top:2px;">القسم / Stage: <strong>{e(str(stage_label))}</strong></div>'
+            f'{tax_breakdown_html}'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#ffffff;padding:14px 16px;border-radius:12px;gap:10px;flex-wrap:wrap;">'
+            f'<div style="font-size:12px;line-height:1.65;">'
+            f'<div>طريقة الدفع / Method: <strong style="color:#e0e7ff;">{e(str(method_label))}</strong></div>'
+            f'<div style="color:#c7d2fe;">القسم: <strong>{e(str(stage_label))}</strong> &nbsp;|&nbsp; ضمان الصيانة: <strong>30 يوم</strong></div>'
             f'</div>'
-            f'<div style="text-align:end;">'
-            f'<div style="font-size:11px;color:#bae6fd;">الإجمالي / Total</div>'
-            f'<div style="font-size:18px;font-weight:700;">{e(str(final_amount))}</div>'
+            f'<div style="text-align:end;background:rgba(255,255,255,0.12);padding:7px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);">'
+            f'<div style="font-size:11px;color:#c7d2fe;">الإجمالي المستحق / Grand Total</div>'
+            f'<div style="font-size:19px;font-weight:800;color:#ffffff;">{e(str(final_amount))}</div>'
             f'</div>'
             f'</div>'
         )
-        card_height = 505
+        card_height = 560
     else:
-        doc_title = "فاتورة متابعة الجهاز / Tracking Receipt"
-        badge_bg = "#e0f2fe"
-        badge_fg = "#0369a1"
+        doc_title = "إيصال استلام ومتابعة الجهاز / Tracking Receipt"
+        badge_bg = "#eef2ff"
+        badge_fg = "#4338ca"
+        badge_border = "#c7d2fe"
         badge_text = str(stage_label)
         third_cell = (
-            f'<div><span style="color:#64748b;display:block;font-size:11px;">موظف الاستقبال / Staff</span>'
-            f'<strong>{e(str(row_dict.get("reception_staff", "-")))}</strong></div>'
+            f'<div style="background:#ffffff;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;">'
+            f'<span style="color:#64748b;display:block;font-size:10.5px;">موظف الاستقبال / Staff</span>'
+            f'<strong style="color:#1e1b4b;">{e(str(row_dict.get("reception_staff", "-")))}</strong></div>'
         )
         work_section = ""
         footer_html = (
-            f'<div style="display:flex;justify-content:space-between;align-items:center;background:#0f294a;color:#ffffff;padding:12px 14px;border-radius:10px;gap:8px;flex-wrap:wrap;">'
-            f'<div style="font-size:12px;">'
-            f'<div>الأولوية / Priority: <strong>{e(str(row_dict.get("priority", "-")))}</strong></div>'
-            f'<div style="color:#cffafe;margin-top:2px;">حالة المتابعة / Stage: <strong>{e(str(stage_label))}</strong></div>'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#ffffff;padding:14px 16px;border-radius:12px;gap:10px;flex-wrap:wrap;">'
+            f'<div style="font-size:12px;line-height:1.65;">'
+            f'<div>الأولوية: <strong style="color:#fde68a;">{e(str(row_dict.get("priority", "-")))}</strong> &nbsp;|&nbsp; التسليم المتوقع: <strong style="color:#a5f3fc;">{e(delivery_txt)}</strong></div>'
+            f'<div style="color:#c7d2fe;">حالة المتابعة / Stage: <strong>{e(str(stage_label))}</strong></div>'
             f'</div>'
-            f'<div style="text-align:end;font-size:12px;color:#bae6fd;">'
-            f'متابعة الجهاز برقم التذكرة'
+            f'<div style="text-align:end;font-size:11.5px;color:#e0e7ff;background:rgba(255,255,255,0.1);padding:6px 12px;border-radius:8px;">'
+            f'رمز التحقق: <strong>{e(str(row_dict.get("ticket_id", "-")))}-VER</strong>'
             f'</div>'
             f'</div>'
         )
-        card_height = 420
+        card_height = 455
 
     card_html = (
-        f'<div dir="{direction}" style="font-family:Segoe UI,Tahoma,sans-serif;background:#ffffff;border:2px solid #0284c7;border-radius:14px;padding:18px;color:#0f294a;">'
-        f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">'
+        f'<style>'
+        f'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap");'
+        f'body {{ margin:0; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
+        f'@media print {{ .no-print {{ display:none !important; }} }}'
+        f'</style>'
+        f'<div dir="{direction}" style="font-family:\'Cairo\',Segoe UI,Tahoma,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:18px 20px;color:#0f172a;box-shadow:0 8px 24px rgba(30,27,75,0.08);">'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px dashed #cbd5e1;padding-bottom:11px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">'
         f'<div>'
-        f'<div style="font-size:17px;font-weight:700;color:#0f294a;">{e(doc_title)}</div>'
-        f'<div style="font-size:12px;color:#64748b;margin-top:2px;">رقم التذكرة: <strong>{e(str(row_dict.get("ticket_id", "-")))}</strong> | التاريخ: <strong>{e(str(row_dict.get("ticket_date", "-")))}</strong></div>'
+        f'<div style="font-size:17.5px;font-weight:800;color:#1e1b4b;">{e(doc_title)}</div>'
+        f'<div style="font-size:12px;color:#475569;margin-top:2px;">رقم التذكرة: <strong style="color:#4f46e5;">{e(str(row_dict.get("ticket_id", "-")))}</strong> &nbsp;|&nbsp; التاريخ: <strong>{e(str(row_dict.get("ticket_date", "-")))}</strong></div>'
         f'</div>'
-        f'<span style="background:{badge_bg};color:{badge_fg};padding:5px 12px;border-radius:999px;font-weight:700;font-size:12px;">{e(badge_text)}</span>'
+        f'<span style="background:{badge_bg};color:{badge_fg};border:1px solid {badge_border};padding:5px 14px;border-radius:999px;font-weight:700;font-size:12px;">{e(badge_text)}</span>'
         f'</div>'
-        f'<div style="display:grid;grid-template-columns:repeat(2,minmax(140px,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:10px;margin-bottom:12px;font-size:12.5px;">'
-        f'<div><span style="color:#64748b;display:block;font-size:11px;">العميل / Customer</span><strong>{e(str(row_dict.get("customer_name", "-")))}</strong></div>'
-        f'<div><span style="color:#64748b;display:block;font-size:11px;">الجوال / Mobile</span><strong>{e(str(row_dict.get("customer_phone", "-")))}</strong></div>'
+        f'<div style="display:grid;grid-template-columns:repeat(2,minmax(140px,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:11px;border-radius:12px;margin-bottom:12px;font-size:12px;">'
+        f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">العميل / Customer</span><strong style="color:#1e1b4b;">{e(str(row_dict.get("customer_name", "-")))}</strong></div>'
+        f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">الجوال / Mobile</span><strong style="color:#1e1b4b;">{e(str(row_dict.get("customer_phone", "-")))}</strong></div>'
         f'{third_cell}'
-        f'<div><span style="color:#64748b;display:block;font-size:11px;">الجهاز / Device</span><strong>{e(str(row_dict.get("device_type", "-")))} - {e(str(row_dict.get("brand", "-")))}</strong></div>'
-        f'<div><span style="color:#64748b;display:block;font-size:11px;">S/N / IMEI</span><strong>{e(str(row_dict.get("device_sn", "-")))}</strong></div>'
-        f'<div><span style="color:#64748b;display:block;font-size:11px;">مواصفات الجهاز / Specs</span><strong>{e(str(row_dict.get("device_specs", "-")))}</strong></div>'
+        f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">الجهاز / Device</span><strong style="color:#1e1b4b;">{e(str(row_dict.get("device_type", "-")))} - {e(str(row_dict.get("brand", "-")))}</strong></div>'
+        f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">S/N / IMEI</span><strong style="color:#4338ca;">{e(str(row_dict.get("device_sn", "-")))}</strong></div>'
+        f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">مواصفات الجهاز / Specs</span><strong style="color:#1e1b4b;">{e(str(row_dict.get("device_specs", "-")))}</strong></div>'
         f'</div>'
         f'<div style="margin-bottom:10px;">'
-        f'<div style="font-weight:700;color:#92400e;font-size:12.5px;margin-bottom:4px;">مشكلة الجهاز / Reported Issue</div>'
-        f'<div style="background:#fffbeb;border-inline-start:4px solid #f59e0b;padding:9px 11px;border-radius:8px;font-size:13px;">{e(str(row_dict.get("customer_issue", "-")))}</div>'
+        f'<div style="font-weight:700;color:#b45309;font-size:12.5px;margin-bottom:4px;">⚠️ مشكلة الجهاز / Reported Issue</div>'
+        f'<div style="background:#fffbeb;border:1px solid #fde68a;border-inline-start:4px solid #f59e0b;padding:9px 12px;border-radius:10px;font-size:12.5px;color:#78350f;">{e(str(row_dict.get("customer_issue", "-")))}</div>'
         f'</div>'
         f'{work_section}'
         f'{footer_html}'
-        f'<div style="margin-top:12px;text-align:center;">'
-        f'<button onclick="window.print()" style="background:#0e7490;color:#ffffff;border:none;padding:9px 20px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px;">طباعة / Print</button>'
+        f'<div class="no-print" style="margin-top:12px;text-align:center;">'
+        f'<button onclick="window.print()" style="background:linear-gradient(135deg,#4f46e5 0%,#3730a3 100%);color:#ffffff;border:none;padding:9px 26px;border-radius:10px;font-family:\'Cairo\',sans-serif;font-weight:700;cursor:pointer;font-size:13.5px;box-shadow:0 4px 12px rgba(79,70,229,0.28);">🖨️ طباعة / Print</button>'
         f'</div>'
         f'</div>'
     )
@@ -197,9 +259,15 @@ def render_all_customers_single_invoice(df_src, is_rtl):
     e = html.escape
     today_str = datetime.now().strftime("%Y-%m-%d")
 
+    total_rev = sum(parse_sar_amount(x) for x in df_src["cost_est"]) if not df_src.empty else 0.0
+    paid_rev = (
+        sum(parse_sar_amount(r["cost_est"]) for _, r in df_src.iterrows() if r.get("pay_code") == "Paid")
+        if not df_src.empty else 0.0
+    )
+
     if df_src.empty:
         body_items = (
-            f'<div style="padding:14px;text-align:center;color:#64748b;font-size:13px;">'
+            f'<div style="padding:16px;text-align:center;color:#64748b;font-size:13.5px;">'
             f'لا توجد بيانات عملاء مسجلة حالياً.'
             f'</div>'
         )
@@ -207,47 +275,53 @@ def render_all_customers_single_invoice(df_src, is_rtl):
         blocks = []
         for idx, (_, r) in enumerate(df_src.iterrows(), start=1):
             blocks.append(
-                f'<div style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:10px;padding:11px 13px;margin-bottom:10px;">'
-                f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;border-bottom:1px solid #e2e8f0;padding-bottom:5px;">'
-                f'<span style="font-weight:700;color:#0f294a;font-size:13px;">{idx}. العميل: {e(str(r.get("customer_name", "-")))} | تذكرة: {e(str(r.get("ticket_id", "-")))}</span>'
-                f'<span style="background:#e0f2fe;color:#0369a1;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;">{e(str(r.get("stage_disp", "-")))}</span>'
+                f'<div style="border:1px solid #e2e8f0;border-inline-start:4px solid #4f46e5;background:#f8fafc;border-radius:12px;padding:12px 14px;margin-bottom:10px;">'
+                f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">'
+                f'<span style="font-weight:800;color:#1e1b4b;font-size:13.5px;">{idx}. العميل: {e(str(r.get("customer_name", "-")))} &nbsp;|&nbsp; <span style="color:#4f46e5;">{e(str(r.get("ticket_id", "-")))}</span></span>'
+                f'<span style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;padding:2px 11px;border-radius:999px;font-size:11.5px;font-weight:700;">{e(str(r.get("stage_disp", "-")))}</span>'
                 f'</div>'
-                f'<div style="font-size:12px;color:#0f294a;line-height:1.65;">'
-                f'<strong>الجوال:</strong> {e(str(r.get("customer_phone", "-")))} | '
-                f'<strong>الاستقبال:</strong> {e(str(r.get("reception_staff", "-")))} | '
+                f'<div style="font-size:12px;color:#1e293b;line-height:1.75;">'
+                f'<strong>الجوال:</strong> {e(str(r.get("customer_phone", "-")))} &nbsp;|&nbsp; '
+                f'<strong>الاستقبال:</strong> {e(str(r.get("reception_staff", "-")))} &nbsp;|&nbsp; '
                 f'<strong>الفني:</strong> {e(str(r.get("technician_name", "-")))}<br>'
-                f'<strong>الجهاز:</strong> {e(str(r.get("device_type", "-")))} - {e(str(r.get("brand", "-")))} | '
-                f'<strong>S/N:</strong> {e(str(r.get("device_sn", "-")))} | '
+                f'<strong>الجهاز:</strong> {e(str(r.get("device_type", "-")))} - {e(str(r.get("brand", "-")))} &nbsp;|&nbsp; '
+                f'<strong>S/N:</strong> {e(str(r.get("device_sn", "-")))} &nbsp;|&nbsp; '
                 f'<strong>المواصفات:</strong> {e(str(r.get("device_specs", "-")))}<br>'
                 f'<strong>مشكلة الجهاز:</strong> {e(str(r.get("customer_issue", "-")))}<br>'
                 f'<strong>ما عمله الفني:</strong> {e(str(r.get("repaired_text", "-")))}<br>'
-                f'<strong>الدفع:</strong> {e(str(r.get("pay_disp", "-")))} ({e(str(r.get("payment_method", "-")))}) | '
-                f'<strong>المبلغ:</strong> {e(str(r.get("cost_est", "-")))}'
+                f'<strong>الدفع:</strong> <span style="color:#065f46;font-weight:700;">{e(str(r.get("pay_disp", "-")))}</span> ({e(str(r.get("payment_method", "-")))}) &nbsp;|&nbsp; '
+                f'<strong>المبلغ:</strong> <span style="color:#4338ca;font-weight:800;">{e(str(r.get("cost_est", "-")))}</span>'
                 f'</div>'
                 f'</div>'
             )
         body_items = "".join(blocks)
 
     card_html = (
-        f'<div dir="{direction}" style="font-family:Segoe UI,Tahoma,sans-serif;background:#ffffff;border:2px solid #0284c7;border-radius:14px;padding:18px;color:#0f294a;">'
-        f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">'
+        f'<style>'
+        f'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap");'
+        f'body {{ margin:0; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
+        f'@media print {{ .no-print {{ display:none !important; }} }}'
+        f'</style>'
+        f'<div dir="{direction}" style="font-family:\'Cairo\',Segoe UI,Tahoma,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:20px;color:#0f172a;">'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px dashed #cbd5e1;padding-bottom:12px;margin-bottom:14px;gap:8px;flex-wrap:wrap;">'
         f'<div>'
-        f'<div style="font-size:17px;font-weight:700;color:#0f294a;">فاتورة الإدارة الموحدة لجميع العملاء / All Customers Invoice</div>'
-        f'<div style="font-size:12px;color:#64748b;margin-top:2px;">التاريخ: <strong>{e(today_str)}</strong></div>'
+        f'<div style="font-size:18px;font-weight:800;color:#1e1b4b;">التقرير المالي وفاتورة الإدارة الموحدة / Master Financial Report</div>'
+        f'<div style="font-size:12.5px;color:#475569;margin-top:2px;">التاريخ: <strong>{e(today_str)}</strong></div>'
         f'</div>'
-        f'<span style="background:#e0f2fe;color:#0369a1;padding:5px 12px;border-radius:999px;font-weight:700;font-size:12px;">إجمالي العملاء: {len(df_src)}</span>'
+        f'<span style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;padding:5px 14px;border-radius:999px;font-weight:700;font-size:12.5px;">إجمالي السجلات: {len(df_src)}</span>'
         f'</div>'
         f'{body_items}'
-        f'<div style="display:flex;justify-content:space-between;align-items:center;background:#0f294a;color:#ffffff;padding:12px 14px;border-radius:10px;margin-top:10px;font-size:12.5px;">'
-        f'<span>القسم: <strong>الإدارة / Management</strong></span>'
-        f'<span>عدد السجلات: <strong>{len(df_src)}</strong></span>'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#ffffff;padding:13px 16px;border-radius:12px;margin-top:12px;font-size:12.5px;flex-wrap:wrap;gap:8px;">'
+        f'<span>إجمالي الفواتير: <strong>{e(format_sar(total_rev))}</strong></span>'
+        f'<span>المحصّل فعلياً: <strong style="color:#86efac;">{e(format_sar(paid_rev))}</strong></span>'
+        f'<span>المتبقي: <strong style="color:#fde68a;">{e(format_sar(total_rev - paid_rev))}</strong></span>'
         f'</div>'
-        f'<div style="margin-top:12px;text-align:center;">'
-        f'<button onclick="window.print()" style="background:#0e7490;color:#ffffff;border:none;padding:9px 20px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px;">طباعة / Print</button>'
+        f'<div class="no-print" style="margin-top:14px;text-align:center;">'
+        f'<button onclick="window.print()" style="background:linear-gradient(135deg,#4f46e5 0%,#3730a3 100%);color:#ffffff;border:none;padding:10px 26px;border-radius:10px;font-family:\'Cairo\',sans-serif;font-weight:700;cursor:pointer;font-size:13.5px;box-shadow:0 4px 12px rgba(79,70,229,0.28);">🖨️ طباعة / Print</button>'
         f'</div>'
         f'</div>'
     )
-    dynamic_h = min(820, max(320, 220 + len(df_src) * 145))
+    dynamic_h = min(840, max(340, 235 + len(df_src) * 160))
     components.html(card_html, height=dynamic_h, scrolling=True)
 
 
@@ -298,19 +372,21 @@ def load_demo_data():
             "جوال (Smartphone)", "Apple",
             "256 GB | iOS / iPadOS | 2 سنة",
             "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.",
-            "تم استبدال البطارية التالفة وفحص دورة الشحن بالكامل.",
-            "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن.",
+            "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.",
+            "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.",
             "متوسطة", "إصلاح عطل / استبدال قطعة", "Billing", "Paid", "مدى (Mada)",
             "2026-11-18", "فهد المطيري", "250 SAR",
             append_history(
                 append_history(
-                    append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار فاتورة متابعة."),
+                    append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
                     "الصيانة",
-                    "تم استبدال البطارية وتوثيق العمل الفني."
+                    "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة."
                 ),
                 "الحساب",
-                "تم تأكيد الدفع عبر مدى وإصدار الفاتورة النهائية."
-            )
+                "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية."
+            ),
+            "2026-11-19", "0", "1",
+            json.dumps(["فحص الشحن والبطارية", "اختبار الكاميرا والصوت", "اختبار الشبكة والواي فاي"], ensure_ascii=False)
         ),
         (
             "TK-40102", "عمر الزهراني", "سالم الدوسري", "0559988776", "SN-HP-61904",
@@ -318,14 +394,15 @@ def load_demo_data():
             "8 GB | SATA SSD | 2 سنة",
             "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.",
             "لم يُسجل بعد",
-            "جاري فحص تعريف الشبكة وصيانة النظام.",
+            "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.",
             "عادية", "صيانة برمجية ونظام", "Maintenance", "Unpaid", "لم يُحدد بعد",
             "2026-11-19", "خالد الشمري", "90 SAR",
             append_history(
-                append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار فاتورة متابعة."),
+                append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
                 "الصيانة",
                 "الجهاز قيد الفحص الفني."
-            )
+            ),
+            "2026-11-21", "0", "1", "[]"
         ),
         (
             "TK-40103", "لينا الشهري", "سالم الدوسري", "0544433221", "SN-LN-48290",
@@ -333,18 +410,25 @@ def load_demo_data():
             "8 GB | HDD تقليدي | 8 سنوات",
             "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.",
             "لم يُسجل بعد",
-            "تم فحص القرص الميكانيكي ويوصى باستبدال الجهاز.",
+            "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD أو استبدال الجهاز.",
             "عاجلة", "توصية باستبدال الجهاز", "Maintenance", "Unpaid", "لم يُحدد بعد",
             "2026-11-20", "عبدالله الحربي", "3,200 SAR",
             append_history(
-                append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار فاتورة متابعة."),
+                append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
                 "الصيانة",
-                "تم تحويل التذكرة إلى قسم الصيانة للفحص."
-            )
+                "تم تحويل التذكرة إلى قسم الصيانة للفحص العاجل."
+            ),
+            "2026-11-22", "0", "1", "[]"
         ),
     ]
     cursor.executemany(
-        "INSERT OR IGNORE INTO tickets VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        """INSERT OR IGNORE INTO tickets (
+            ticket_id, customer_name, reception_staff, customer_phone, device_sn,
+            device_type, brand, device_specs, customer_issue, repaired_text,
+            tech_notes, priority, decision, stage, payment_status, payment_method,
+            ticket_date, technician_name, cost_est, status_history,
+            expected_delivery, discount_val, vat_included, qa_checks
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         sample_tickets
     )
     conn.commit()
@@ -355,8 +439,9 @@ TEXTS = {
         "page_title": "نظام إدارة مركز الصيانة والدعم الفني",
         "dir": "rtl",
         "align": "right",
+        "banner_badge": "نظام إدارة العمليات والفوترة الضريبية • الإصدار الذكي",
         "banner_title": "🏢 نظام إدارة مركز الصيانة والدعم الفني",
-        "banner_sub": "مسار فاتورة وتذكرة موحد مع سجل تتبع من الاستقبال إلى الصيانة ثم الحساب",
+        "banner_sub": "إدارة متكاملة للتذاكر، فحص الجودة (QA)، والفواتير الضريبية الموحدة",
         "nav_label": "الأقسام:",
         "depts": ["الاستقبال", "الصيانة", "الحساب", "المدير", "نبذة عن الموقع"],
         "stage_lbl": {
@@ -370,14 +455,15 @@ TEXTS = {
             "Paid": "مدفوع",
         },
         "pay_methods": ["نقدي (Cash)", "مدى (Mada)", "بطاقة ائتمان / Apple Pay", "تحويل بنكي"],
-        "active_ticket_bar": "التذكرة النشطة: <strong>{tid}</strong> &nbsp;|&nbsp; العميل: <strong>{cust}</strong> &nbsp;|&nbsp; الجهاز: <strong>{dev}</strong> &nbsp;|&nbsp; القسم: <strong>{stage}</strong> &nbsp;|&nbsp; الدفع: <strong>{pay}</strong>",
-        "rec_title": "🛎️ قسم الاستقبال — تسجيل العميل ومواصفات الجهاز وإصدار فاتورة المتابعة",
-        "rec_caption": "يُصدر للعميل فاتورة متابعة بنفس البطاقة الجديدة الموحدة.",
+        "active_ticket_bar": "التذكرة النشطة: <span class='pill-id'>{tid}</span> &nbsp;|&nbsp; العميل: <strong>{cust}</strong> &nbsp;|&nbsp; الجهاز: <strong>{dev}</strong> &nbsp;|&nbsp; القسم: <strong>{stage}</strong> &nbsp;|&nbsp; الدفع: <strong>{pay}</strong>",
+        "rec_title": "🛎️ قسم الاستقبال — تسجيل العميل ومواصفات الجهاز وإيصال المتابعة",
+        "rec_caption": "توثيق سريع لبيانات العميل والجهاز وموعد التسليم المتوقع مع كشف تلقائي للعملاء المتكررين.",
         "new_tid_msg": "**رقم التذكرة والفاتورة المخصص:** `{tid}`",
         "cust_name": "اسم العميل",
         "rec_staff": "اسم موظف الاستقبال",
         "mobile": "رقم الجوال",
         "sn": "الرقم التسلسلي / IMEI",
+        "returning_cust_alert": "⭐ **عميل مسجل مسبقاً!** لدى هذا العميل/الجهاز **{cnt}** تذكرة سابقة في النظام.",
         "dev_type": "نوع الجهاز",
         "brand": "الشركة المصنعة",
         "rec_specs_sec": "#### 📱 مواصفات الجهاز",
@@ -392,24 +478,34 @@ TEXTS = {
         "priority": "الأولوية",
         "priorities": ["عادية", "متوسطة", "عاجلة"],
         "rec_date": "تاريخ الاستقبال",
+        "exp_delivery_lbl": "موعد التسليم المتوقع",
+        "quick_issues_lbl": "اختيار سريع للأعطال الشائعة (يُضاف للوصف تلقائياً):",
+        "quick_issues_opts": [
+            "كسر في الشاشة / اللمس",
+            "ضعف أو تلف البطارية",
+            "عطل في منفذ الشحن",
+            "بطء النظام / فورمات وبرمجة",
+            "ارتفاع الحرارة وتنظيف داخلي",
+            "الجهاز لا يعمل نهائياً",
+        ],
         "init_note": "وصف المشكلة من العميل عند الاستقبال:",
-        "init_note_ph": "مثال: الشاشة مكسورة، البطارية تفرغ بسرعة، أو الجهاز بطيء...",
+        "init_note_ph": "اكتب تفاصيل العطل أو أي ملاحظات ظاهرية على هيكل الجهاز...",
         "go_maint": "نقل التذكرة بنفس الرقم إلى قسم الصيانة بعد الحفظ",
         "assign_tech_lbl": "تعيين فني الصيانة عند النقل للصيانة:",
         "custom_tech_lbl": "اكتب اسم فني الصيانة:",
-        "save_rec_btn": "📥 حفظ التذكرة وإصدار فاتورة المتابعة",
-        "default_rec_note": "تم تسجيل الجهاز في الاستقبال بانتظار الصيانة.",
-        "saved_rec_msg": "✅ تم حفظ التذكرة برقم `{tid}` وإصدار فاتورة المتابعة.",
-        "show_track_card_btn": "🧾 عرض فاتورة المتابعة",
-        "hide_track_card_btn": "✖️ إخفاء فاتورة المتابعة",
+        "save_rec_btn": "📥 حفظ التذكرة وإصدار إيصال المتابعة",
+        "default_rec_note": "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني.",
+        "saved_rec_msg": "✅ تم حفظ التذكرة برقم `{tid}` وإصدار إيصال المتابعة.",
+        "show_track_card_btn": "🧾 عرض إيصال المتابعة",
+        "hide_track_card_btn": "✖️ إخفاء إيصال المتابعة",
         "reg_tickets": "📋 التذاكر المسجلة وتتبع حالة الجهاز",
         "track_search": "بحث سريع برقم التذكرة أو اسم العميل أو الجوال:",
-        "track_pick": "اختر تذكرة لعرض فاتورة المتابعة وسجل الحركات:",
+        "track_pick": "اختر تذكرة لعرض إيصال المتابعة وسجل الحركات:",
         "timeline_title": "🕒 سجل تتبع حالة الجهاز (Audit Log)",
         "no_tickets": "لا توجد تذاكر مسجلة بعد.",
         "load_demo": "✨ تعبئة بيانات تجريبية للاختبار",
-        "maint_title": "🔧 قسم الصيانة — كتابة ما عمله الفني",
-        "maint_caption": "يعرض بيانات الجهاز ومشكلة العميل ويكتب الفني ما عمله بالتفصيل.",
+        "maint_title": "🔧 قسم الصيانة — التشخيص الفني وفحص الجودة (QA)",
+        "maint_caption": "مراجعة بيانات الاستلام، توثيق الإصلاح، وإتمام قائمة فحص الجودة قبل التسليم.",
         "no_maint_tickets": "📭 لا توجد تذاكر مخصصة لقسم الصيانة حالياً.",
         "go_rec_btn": "🛎️ الذهاب لقسم الاستقبال",
         "pick_ticket_maint": "اختر الجهاز / التذكرة الموجودة في الصيانة:",
@@ -420,11 +516,19 @@ TEXTS = {
         "cust_issue_box": "**📝 مشكلة الجهاز عند الاستقبال:** {issue}",
         "repaired_box": "**✍️ ما عمله الفني مسجلاً:** {rep}",
         "prev_notes": "**ملاحظات فنية سابقة:** {notes}",
-        "repair_write_sec": "#### 1️⃣ كتابة ما عمله الفني في الجهاز",
-        "repaired_lbl": "اكتب ما عمله الفني بالتفصيل:",
-        "repaired_ph": "مثال: تم فحص الدائرة وتغيير الشاشة وتنظيف المروحة واختبار التشغيل...",
+        "repair_write_sec": "#### 1️⃣ توثيق ما عمله الفني وفحص الجودة (QA)",
+        "repaired_lbl": "اكتب ما عمله الفني بالتفصيل (القطع المستبدلة / الإصلاح):",
+        "repaired_ph": "مثال: تم استبدال الشاشة وتنظيف المروحة وتغيير المعجون الحراري واختبار التشغيل...",
         "repaired_empty_msg": "لم يُسجل عمل الفني بعد",
-        "cost_sec": "#### 2️⃣ التكلفة وتقرير الفني",
+        "qa_lbl": "قائمة فحص الجودة قبل التسليم (QA Checklist):",
+        "qa_opts": [
+            "فحص الشحن والبطارية",
+            "اختبار الشاشة واللمس",
+            "اختبار الكاميرا والصوت",
+            "اختبار الشبكة والواي فاي",
+            "تنظيف الجهاز وإزالة البصمات",
+        ],
+        "cost_sec": "#### 2️⃣ التكلفة والتقرير الفني",
         "decision_lbl": "الإجراء / التشخيص النهائي",
         "decision_opts": [
             "إصلاح عطل / استبدال قطعة",
@@ -432,34 +536,37 @@ TEXTS = {
             "صيانة وقائية وتنظيف",
             "توصية باستبدال الجهاز",
         ],
-        "est_cost_lbl": "تكلفة الصيانة (ر.س)",
+        "est_cost_lbl": "تكلفة الصيانة الأساسية (ر.س)",
         "tech_lbl": "اسم فني الصيانة",
         "tech_notes_lbl": "ملاحظات إضافية لفني الصيانة:",
         "send_bill": "نقل التذكرة بنفس الرقم إلى قسم الحساب بعد الحفظ",
         "save_diag_btn": "🛠️ حفظ عمل الفني ونقل التذكرة",
         "saved_diag_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}`.",
-        "bill_title": "💳 قسم الحساب — تأكيد الدفع وإصدار الفاتورة",
-        "bill_caption": "يُعتمد الدفع وتُصدر فاتورة بنفس البطاقة الجديدة الموحدة عند ضغط زر الطباعة.",
+        "bill_title": "💳 قسم الحساب — الفوترة الضريبية (15% VAT) وتأكيد الدفع",
+        "bill_caption": "احتساب تلقائي للخصم وضريبة القيمة المضافة وإصدار فاتورة ضريبية موحدة قابلة للطباعة.",
         "no_bill_tickets": "📭 لا توجد فواتير محوّلة إلى قسم الحساب حالياً.",
         "m_in_bill": "فواتير في الحساب",
         "m_paid": "فواتير مدفوعة",
         "m_unpaid": "فواتير غير مدفوعة",
+        "m_bill_rev": "إجمالي مبالغ الحساب",
         "filter_pay_lbl": "فلترة فواتير الحساب حسب حالة الدفع:",
         "pay_filter_opts": ["الكل", "غير مدفوع", "مدفوع"],
         "bill_table_title": "#### 📄 فواتير قسم الحساب",
         "no_matching_bills": "لا توجد فواتير في قسم الحساب تطابق حالة الدفع المحددة.",
-        "bill_mgmt": "#### 🧾 اعتماد الدفع وطباعة الفاتورة",
+        "bill_mgmt": "#### 🧾 اعتماد الدفع وحساب الضريبة (15% VAT)",
         "pick_ticket_bill": "اختر الفاتورة المخصصة للحساب:",
-        "final_cost": "مبلغ الفاتورة (ر.س)",
+        "final_cost": "المبلغ الأساسي (ر.س)",
+        "discount_lbl": "الخصم (ر.س)",
+        "vat_chk_lbl": "تطبيق ضريبة القيمة المضافة (15% VAT)",
         "pay_status": "حالة الدفع",
         "pay_opts": ["غير مدفوع", "مدفوع"],
         "pay_method_lbl": "طريقة الدفع",
         "move_stage": "إبقاء الفاتورة في الحساب أو إعادتها للصيانة:",
         "bill_stage_choices": ["الحساب", "الصيانة"],
-        "save_bill_btn": "💾 حفظ حالة الدفع",
-        "print_btn": "🖨️ طباعة الفاتورة",
+        "save_bill_btn": "💾 حفظ الفاتورة وحالة الدفع",
+        "print_btn": "🖨️ معاينة وطباعة الفاتورة الضريبية",
         "hide_print_btn": "✖️ إخفاء الفاتورة",
-        "mgr_title": "🔐 قسم المدير — جميع الصلاحيات والإدارة الكاملة",
+        "mgr_title": "🔐 قسم المدير — التحليلات المالية والإدارة الكاملة",
         "mgr_warn": "هذا القسم مخصص للمدير ولا يُفتح إلا برقم الدخول الخاص. يمكن لمسؤول التوظيف الاطلاع على الرقم في تبويب «نبذة عن الموقع».",
         "pin_lbl": "أدخل رقم الدخول الخاص بالمدير:",
         "pin_ph": "مثال: MGR-2026",
@@ -467,18 +574,19 @@ TEXTS = {
         "pin_ok": "✅ تم التحقق من رقم الدخول وتفعيل جميع الصلاحيات.",
         "pin_err": "❌ رقم الدخول غير صحيح. راجع «نبذة عن الموقع» لمعرفة رقم الدخول المخصص للتجربة.",
         "lock_btn": "🔒 قفل / خروج من قسم المدير",
-        "mgr_caption": "صلاحيات كاملة: الفاتورة الموحدة، التعديل، التحويل بين الأقسام، إضافة تذكرة، البحث والفلترة، والحذف.",
+        "mgr_caption": "لوحة تحكم تنفيذية: مؤشرات الإيرادات، أداء الفنيين، التقرير المالي الموحد، التصدير، والتعديل الكامل.",
         "m_total": "إجمالي التذاكر",
         "m_urgent": "تذاكر عاجلة",
-        "m_work": "في الصيانة / الحساب",
-        "m_paid_mgr": "مدفوع",
-        "rep_sn": "🔁 **أجهزة ذات تذاكر متكررة:** ",
+        "m_total_rev": "إجمالي قيمة الفواتير",
+        "m_collected_rev": "الإيرادات المحصّلة (مدفوع)",
+        "rep_sn": "🔁 **أجهزة ذات زيارات متكررة:** ",
         "rep_times": "مرات",
         "chart_stage": "#### 📈 توزيع التذاكر حسب القسم",
-        "chart_dec": "#### 📈 توزيع التذاكر حسب القرار",
-        "mgr_all_inv_sec": "#### 🧾 فاتورة الإدارة الموحدة لكل العملاء (فاتورة واحدة)",
-        "mgr_all_inv_show": "🧾 عرض فاتورة كل العملاء",
-        "mgr_all_inv_hide": "✖️ إخفاء فاتورة كل العملاء",
+        "chart_tech": "#### 👨‍🔧 إنتاجية الفنيين (عدد التذاكر)",
+        "mgr_all_inv_sec": "#### 🧾 التقرير المالي وفاتورة الإدارة الموحدة لكل العملاء",
+        "mgr_all_inv_show": "🧾 عرض التقرير الموحد لكل العملاء",
+        "mgr_all_inv_hide": "✖️ إخفاء التقرير الموحد",
+        "mgr_export_csv": "📥 تصدير قاعدة البيانات (CSV)",
         "mgr_add_sec": "#### ➕ إضافة تذكرة جديدة وتوجيهها لأي قسم مباشرة",
         "mgr_target_stage": "القسم المبدئي للتذكرة",
         "mgr_decision_lbl": "القرار / التشخيص",
@@ -493,10 +601,10 @@ TEXTS = {
         "mgr_notes_lbl": "الملاحظات والتقرير الفني",
         "mgr_save_edit_btn": "💾 حفظ جميع التعديلات على التذكرة",
         "mgr_saved_edit_msg": "✅ تم حفظ جميع تعديلات التذكرة `{tid}` وتحديث قسمها إلى `{stage}`.",
-        "mgr_preview_type": "نوع الفاتورة للمعاينة / الطباعة للإدارة:",
-        "mgr_preview_opts": ["فاتورة صيانة ودفع", "فاتورة متابعة (بدون حساب)"],
-        "mgr_show_card_btn": "🧾 عرض فاتورة التذكرة بالشكل الجديد",
-        "mgr_hide_card_btn": "✖️ إخفاء فاتورة التذكرة",
+        "mgr_preview_type": "نوع المستند للمعاينة / الطباعة للإدارة:",
+        "mgr_preview_opts": ["فاتورة صيانة ودفع ضريبية", "إيصال استلام ومتابعة"],
+        "mgr_show_card_btn": "🧾 عرض مستند التذكرة",
+        "mgr_hide_card_btn": "✖️ إخفاء مستند التذكرة",
         "search_lbl": "🔎 بحث برقم التذكرة أو اسم العميل أو موظف الاستقبال أو رقم الجوال أو S/N",
         "filt_dept": "فلترة بالقسم",
         "filt_pay": "فلترة بالدفع",
@@ -506,27 +614,29 @@ TEXTS = {
         "del_msg": "تم حذف التذكرة `{tid}`.",
         "add_demo": "✨ إضافة بيانات تجريبية",
         "clear_all": "🗑️ مسح جميع التذاكر",
-        "about_title": "📌 نبذة عن الموقع",
+        "about_title": "📌 نبذة عن النظام والسياسات التشغيلية",
         "about_desc": (
-            "نظام ويب متكامل لإدارة أعمال الدعم الفني وصيانة الجوالات والأجهزة اللوحية والحواسيب برقم تذكرة وفاتورة واحد ثابت: "
-            "جميع الفواتير تعرض بنفس الشكل الجديد الموحّد مع فاتورة واحدة تجمع كل العملاء في قسم الإدارة."
+            "منصة متكاملة لإدارة مراكز الصيانة والدعم الفني تربط الاستقبال بالصيانة والحساب والإدارة في مسار رقمي موحد "
+            "مع تتبع موعد التسليم، فحص الجودة (QA)، والفوترة الضريبية (15% VAT)."
         ),
         "mgr_creds_title": "#### 🔑 بيانات دخول قسم المدير (لمسؤولي التوظيف والمستعرضين)",
         "mgr_pin_line": "**رقم الدخول الخاص بالمدير:** `{pin}`",
-        "mgr_pin_hint": "انتقل إلى تبويب «المدير» وأدخل الرقم أعلاه لتجربة الإدارة الكاملة وفاتورة كل العملاء.",
-        "feats_title": "#### ✨ أبرز مزايا النظام:",
+        "mgr_pin_hint": "انتقل إلى تبويب «المدير» وأدخل الرقم أعلاه لتجربة التحليلات المالية، تصدير CSV، والتقرير الموحد.",
+        "feats_title": "#### ✨ أبرز الإضافات والمزايا المطوّرة:",
         "feats": [
-            "- **صلاحيات إدارية كاملة:** تعديل، تحويل، إضافة، بحث، وحذف جميع التذاكر من مكان واحد.",
-            "- **فاتورة واحدة لكل العملاء في الإدارة:** تجمع كافة العملاء في فاتورة واحدة قابلة للطباعة المباشرة.",
-            "- **سجل تتبع زمني (Audit Log):** يوثّق خطوات التذكرة عبر الأقسام بوضوح احترافي لمسؤولي التوظيف.",
+            "- **توثيق الاستلام السريع:** تحديد موعد التسليم المتوقع، وسوم الأعطال الشائعة، والتنبيه التلقائي للعملاء المتكررين.",
+            "- **قائمة فحص الجودة (QA Checklist):** توثيق اختبارات الشحن، الشاشة، الصوت، والشبكة قبل تسليم الجهاز للحساب.",
+            "- **الفوترة الضريبية الذكية (15% VAT):** حساب تلقائي للخصم والضريبة والإجمالي النهائي مع طباعة احترافية.",
+            "- **تحليلات المدير وتصدير البيانات:** حساب الإيرادات المحصّلة والمتبقية، إنتاجية الفنيين، وتصدير السجلات بصيغة CSV.",
         ],
     },
     "en": {
         "page_title": "IT Helpdesk & Maintenance System",
         "dir": "ltr",
         "align": "left",
+        "banner_badge": "Unified Operations & Tax Billing • Enterprise Edition",
         "banner_title": "🏢 IT Helpdesk & Maintenance System",
-        "banner_sub": "Unified ticket & invoice workflow with audit history from Reception to Maintenance and Billing",
+        "banner_sub": "End-to-end ticket lifecycle with QA checklist and 15% VAT tax invoicing",
         "nav_label": "Departments:",
         "depts": ["Reception", "Maintenance", "Billing", "Manager", "About"],
         "stage_lbl": {
@@ -540,14 +650,15 @@ TEXTS = {
             "Paid": "Paid",
         },
         "pay_methods": ["Cash", "Mada", "Credit Card / Apple Pay", "Bank Transfer"],
-        "active_ticket_bar": "Active Ticket: <strong>{tid}</strong> &nbsp;|&nbsp; Customer: <strong>{cust}</strong> &nbsp;|&nbsp; Device: <strong>{dev}</strong> &nbsp;|&nbsp; Stage: <strong>{stage}</strong> &nbsp;|&nbsp; Payment: <strong>{pay}</strong>",
-        "rec_title": "🛎️ Reception — Intake, Device Specs & Tracking Receipt",
-        "rec_caption": "Shows a tracking receipt using the new unified card.",
+        "active_ticket_bar": "Active Ticket: <span class='pill-id'>{tid}</span> &nbsp;|&nbsp; Customer: <strong>{cust}</strong> &nbsp;|&nbsp; Device: <strong>{dev}</strong> &nbsp;|&nbsp; Stage: <strong>{stage}</strong> &nbsp;|&nbsp; Payment: <strong>{pay}</strong>",
+        "rec_title": "🛎️ Reception — Intake, Specs & Tracking Receipt",
+        "rec_caption": "Fast device intake with expected delivery date, quick fault tags, and returning customer detection.",
         "new_tid_msg": "**Ticket & Invoice ID:** `{tid}`",
         "cust_name": "Customer Name",
         "rec_staff": "Receptionist Name",
         "mobile": "Mobile Number",
         "sn": "Serial Number / IMEI",
+        "returning_cust_alert": "⭐ **Returning Customer/Device!** Found **{cnt}** previous ticket(s) linked to this phone or serial number.",
         "dev_type": "Device Type",
         "brand": "Manufacturer / Brand",
         "rec_specs_sec": "#### 📱 Device Specs",
@@ -562,13 +673,23 @@ TEXTS = {
         "priority": "Priority",
         "priorities": ["Normal", "Medium", "Urgent"],
         "rec_date": "Reception Date",
+        "exp_delivery_lbl": "Expected Delivery Date",
+        "quick_issues_lbl": "Quick Common Fault Tags (auto-appended to description):",
+        "quick_issues_opts": [
+            "Cracked Screen / Touch Issue",
+            "Weak / Faulty Battery",
+            "Charging Port Issue",
+            "OS Slow / Software Format",
+            "Overheating & Internal Cleaning",
+            "Device Not Powering On",
+        ],
         "init_note": "Reported device issue at reception:",
-        "init_note_ph": "Example: Cracked screen, fast battery drain, or slow performance...",
+        "init_note_ph": "Write fault details or physical inspection remarks...",
         "go_maint": "Send ticket with the same ID to Maintenance after saving",
         "assign_tech_lbl": "Assign technician when routing to Maintenance:",
         "custom_tech_lbl": "Enter technician name:",
         "save_rec_btn": "📥 Save Ticket & Issue Tracking Receipt",
-        "default_rec_note": "Registered at reception pending maintenance.",
+        "default_rec_note": "Registered at reception pending technical inspection.",
         "saved_rec_msg": "✅ Ticket `{tid}` saved and tracking receipt generated.",
         "show_track_card_btn": "🧾 Show Tracking Receipt",
         "hide_track_card_btn": "✖️ Hide Tracking Receipt",
@@ -578,8 +699,8 @@ TEXTS = {
         "timeline_title": "🕒 Device Status Audit Log",
         "no_tickets": "No tickets registered yet.",
         "load_demo": "✨ Load Demo Data",
-        "maint_title": "🔧 Maintenance — Technician Work Done",
-        "maint_caption": "Displays device details and reported issue, and lets the technician write what work was done.",
+        "maint_title": "🔧 Maintenance — Technical Diagnosis & QA Checklist",
+        "maint_caption": "Review intake details, document repair work, and complete pre-delivery QA checks.",
         "no_maint_tickets": "📭 No tickets assigned to Maintenance right now.",
         "go_rec_btn": "🛎️ Go to Reception",
         "pick_ticket_maint": "Select Maintenance ticket / device:",
@@ -590,11 +711,19 @@ TEXTS = {
         "cust_issue_box": "**📝 Reported Device Issue:** {issue}",
         "repaired_box": "**✍️ Technician Work Done:** {rep}",
         "prev_notes": "**Previous Technician Notes:** {notes}",
-        "repair_write_sec": "#### 1️⃣ Write Technician Work Done",
-        "repaired_lbl": "Write what the technician did on the device:",
-        "repaired_ph": "Example: Replaced display assembly, cleaned thermal paste & fan, and verified boot...",
+        "repair_write_sec": "#### 1️⃣ Document Repair Work & QA Checklist",
+        "repaired_lbl": "Write what the technician did on the device (replaced parts / fix):",
+        "repaired_ph": "Example: Replaced display assembly, cleaned fan & thermal paste, and verified boot...",
         "repaired_empty_msg": "No technician work logged yet",
-        "cost_sec": "#### 2️⃣ Cost & Technician Notes",
+        "qa_lbl": "Pre-Delivery Quality Assurance (QA Checklist):",
+        "qa_opts": [
+            "Charging & Battery Test",
+            "Display & Touch Test",
+            "Camera & Audio Test",
+            "Cellular & Wi-Fi Test",
+            "Device Cleaning & Sanitization",
+        ],
+        "cost_sec": "#### 2️⃣ Base Cost & Technician Notes",
         "decision_lbl": "Final Action / Diagnosis",
         "decision_opts": [
             "Part Replacement / Repair",
@@ -602,34 +731,37 @@ TEXTS = {
             "Preventive Maintenance & Cleaning",
             "Device Replacement Recommended",
         ],
-        "est_cost_lbl": "Repair Cost (SAR)",
+        "est_cost_lbl": "Base Repair Cost (SAR)",
         "tech_lbl": "Technician Name",
         "tech_notes_lbl": "Additional Technician Notes:",
         "send_bill": "Send ticket with the same ID to Billing after saving",
         "save_diag_btn": "🛠️ Save Technician Work & Forward",
         "saved_diag_msg": "✅ Technician work saved for ticket `{tid}`.",
-        "bill_title": "💳 Billing — Payment Confirmation & Print Invoice",
-        "bill_caption": "Confirms payment and shows the invoice using the new unified card when clicking Print Invoice.",
+        "bill_title": "💳 Billing — Tax Invoicing (15% VAT) & Payment Confirmation",
+        "bill_caption": "Automatic discount & 15% VAT calculation with unified printable tax invoice.",
         "no_bill_tickets": "📭 No invoices transferred to Billing right now.",
         "m_in_bill": "Billing Invoices",
         "m_paid": "Paid Invoices",
         "m_unpaid": "Unpaid Invoices",
+        "m_bill_rev": "Billing Total Value",
         "filter_pay_lbl": "Filter Billing Invoices by Payment:",
         "pay_filter_opts": ["All", "Unpaid", "Paid"],
         "bill_table_title": "#### 📄 Billing Invoices",
         "no_matching_bills": "No Billing invoices match the selected payment status.",
-        "bill_mgmt": "#### 🧾 Payment Confirmation & Invoice Print",
+        "bill_mgmt": "#### 🧾 Payment Confirmation & VAT (15%) Calculation",
         "pick_ticket_bill": "Select Billing invoice:",
-        "final_cost": "Invoice Amount (SAR)",
+        "final_cost": "Base Amount (SAR)",
+        "discount_lbl": "Discount (SAR)",
+        "vat_chk_lbl": "Apply Value Added Tax (15% VAT)",
         "pay_status": "Payment Status",
         "pay_opts": ["Unpaid", "Paid"],
         "pay_method_lbl": "Payment Method",
         "move_stage": "Keep in Billing or return to Maintenance:",
         "bill_stage_choices": ["Billing", "Maintenance"],
-        "save_bill_btn": "💾 Save Payment Status",
-        "print_btn": "🖨️ Print Invoice",
+        "save_bill_btn": "💾 Save Invoice & Payment Status",
+        "print_btn": "🖨️ Preview & Print Tax Invoice",
         "hide_print_btn": "✖️ Hide Invoice",
-        "mgr_title": "🔐 Manager — Full Permissions & Complete Management",
+        "mgr_title": "🔐 Manager — Financial Analytics & Full Control",
         "mgr_warn": "Restricted to Manager access. Recruiters can view the demo PIN under the «About» tab.",
         "pin_lbl": "Enter Manager Access PIN:",
         "pin_ph": "Example: MGR-2026",
@@ -637,18 +769,19 @@ TEXTS = {
         "pin_ok": "✅ PIN verified and all permissions enabled.",
         "pin_err": "❌ Invalid PIN. Check «About» for the demo access PIN.",
         "lock_btn": "🔒 Lock / Exit Manager View",
-        "mgr_caption": "Full permissions: Unified invoice, edit, routing, create ticket, search & filter, and delete.",
+        "mgr_caption": "Executive dashboard: Revenue KPIs, technician output, master financial report, CSV export, and full editing.",
         "m_total": "Total Tickets",
         "m_urgent": "Urgent Tickets",
-        "m_work": "Maintenance / Billing",
-        "m_paid_mgr": "Paid",
+        "m_total_rev": "Total Billed Value",
+        "m_collected_rev": "Collected Revenue (Paid)",
         "rep_sn": "🔁 **Repeated Devices:** ",
         "rep_times": "times",
         "chart_stage": "#### 📈 Tickets by Stage",
-        "chart_dec": "#### 📈 Tickets by Decision",
-        "mgr_all_inv_sec": "#### 🧾 Single Manager Invoice for All Customers",
-        "mgr_all_inv_show": "🧾 Show All Customers Invoice",
-        "mgr_all_inv_hide": "✖️ Hide All Customers Invoice",
+        "chart_tech": "#### 👨‍🔧 Technician Output (Tickets)",
+        "mgr_all_inv_sec": "#### 🧾 Master Financial Report & All-Customers Invoice",
+        "mgr_all_inv_show": "🧾 Show Master All-Customers Report",
+        "mgr_all_inv_hide": "✖️ Hide Master Report",
+        "mgr_export_csv": "📥 Export Database (CSV)",
         "mgr_add_sec": "#### ➕ Create New Ticket & Route to Any Department",
         "mgr_target_stage": "Initial Department",
         "mgr_decision_lbl": "Decision / Diagnosis",
@@ -663,10 +796,10 @@ TEXTS = {
         "mgr_notes_lbl": "Notes & Technical Report",
         "mgr_save_edit_btn": "💾 Save All Ticket Changes",
         "mgr_saved_edit_msg": "✅ Saved all updates for ticket `{tid}` and routed to `{stage}`.",
-        "mgr_preview_type": "Invoice Type for Management Preview / Print:",
-        "mgr_preview_opts": ["Service & Payment Invoice", "Tracking Receipt (No Billing)"],
-        "mgr_show_card_btn": "🧾 Show Ticket Invoice in New Layout",
-        "mgr_hide_card_btn": "✖️ Hide Ticket Invoice",
+        "mgr_preview_type": "Document Type for Management Preview / Print:",
+        "mgr_preview_opts": ["Service Tax Invoice", "Tracking Receipt"],
+        "mgr_show_card_btn": "🧾 Show Ticket Document",
+        "mgr_hide_card_btn": "✖️ Hide Ticket Document",
         "search_lbl": "🔎 Search by Ticket ID, Customer, Receptionist, Mobile, or S/N",
         "filt_dept": "Filter by Stage",
         "filt_pay": "Filter by Payment",
@@ -676,19 +809,20 @@ TEXTS = {
         "del_msg": "Deleted ticket `{tid}`.",
         "add_demo": "✨ Add Demo Data",
         "clear_all": "🗑️ Clear All Tickets",
-        "about_title": "📌 About This App",
+        "about_title": "📌 About System & Operational Policies",
         "about_desc": (
-            "A bilingual helpdesk & maintenance web app for smartphones, tablets, laptops, and desktops "
-            "with a single Ticket ID, unified card layout, and a single invoice for all customers in Manager."
+            "An end-to-end helpdesk & maintenance operations platform connecting Reception, Maintenance, Billing, and Management "
+            "with expected delivery tracking, QA checklists, and 15% VAT tax invoicing."
         ),
         "mgr_creds_title": "#### 🔑 Manager Access Credentials (For Recruiters & Reviewers)",
         "mgr_pin_line": "**Manager Access PIN:** `{pin}`",
-        "mgr_pin_hint": "Switch to the «Manager» tab and enter the PIN above to test full management and the all-customers invoice.",
-        "feats_title": "#### ✨ Key Features:",
+        "mgr_pin_hint": "Switch to the «Manager» tab and enter the PIN above to explore financial KPIs, CSV export, and the master report.",
+        "feats_title": "#### ✨ Newly Added Information & Features:",
         "feats": [
-            "- **Full Management Permissions:** Edit, route, create, filter, and delete tickets in one place.",
-            "- **Single All-Customers Invoice in Manager:** Combines all customers into one printable invoice.",
-            "- **Status Audit Log:** Tracks stage transitions across Reception, Maintenance, and Billing for technical reviewers.",
+            "- **Fast Intake & History Detection:** Tracks expected delivery dates, quick fault tags, and auto-detects returning customers.",
+            "- **Pre-Delivery QA Checklist:** Verifies battery, display, audio, and network tests before billing handoff.",
+            "- **Smart 15% VAT Billing:** Calculates discounts, 15% VAT tax, and grand totals automatically on printable tax invoices.",
+            "- **Executive Analytics & Export:** Real-time revenue KPIs (Collected vs. Pending), technician workload charts, and 1-click CSV export.",
         ],
     },
 }
@@ -742,99 +876,188 @@ with top_r:
 st.session_state.lang = "ar" if lang_choice == "العربية" else "en"
 t = TEXTS[st.session_state.lang]
 
-border_prop = "border-right: 5px solid #22d3ee;" if t["dir"] == "rtl" else "border-left: 5px solid #22d3ee;"
+border_prop = "border-right: 5px solid #818cf8;" if t["dir"] == "rtl" else "border-left: 5px solid #818cf8;"
 
 st.markdown(
     f"""
     <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+    html, body, [class*="css"], .stApp {{
+        font-family: 'Cairo', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    }}
+
     .stApp {{
         direction: {t["dir"]};
         text-align: {t["align"]};
-        background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
-        color: #0f294a;
+        background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+        color: #0f172a;
     }}
+
     .block-container {{
-        max-width: 820px;
-        padding-top: 1.2rem;
-        padding-bottom: 3rem;
+        max-width: 860px;
+        padding-top: 1.3rem;
+        padding-bottom: 3.5rem;
     }}
+
     .app-banner {{
-        background: linear-gradient(135deg, #0f294a 0%, #164e63 100%);
+        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #3730a3 100%);
         color: #ffffff;
-        padding: 20px 22px;
-        border-radius: 16px;
-        margin-bottom: 14px;
-        box-shadow: 0 6px 18px rgba(15, 41, 74, 0.16);
+        padding: 24px 26px;
+        border-radius: 18px;
+        margin-bottom: 16px;
+        box-shadow: 0 12px 28px -6px rgba(30, 27, 75, 0.25);
+        position: relative;
+        overflow: hidden;
         {border_prop}
+    }}
+    .banner-pill {{
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        color: #e0e7ff;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 3px 12px;
+        border-radius: 999px;
+        margin-bottom: 8px;
     }}
     .app-banner h2 {{
         margin: 0 0 6px 0;
         color: #ffffff !important;
-        font-size: 22px;
-        font-weight: 700;
+        font-size: 23px;
+        font-weight: 800;
+        letter-spacing: -0.2px;
     }}
     .app-banner p {{
         margin: 0;
-        color: #cffafe;
+        color: #c7d2fe;
         font-size: 13.5px;
+        font-weight: 500;
     }}
+
     .nav-card {{
         background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 14px;
-        padding: 10px 14px;
-        margin-bottom: 12px;
-        box-shadow: 0 2px 8px rgba(15, 41, 74, 0.05);
-    }}
-    .active-strip {{
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        border-radius: 12px;
-        padding: 10px 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 12px 16px;
         margin-bottom: 14px;
-        font-size: 13.5px;
-        color: #1e3a8a;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }}
+    div[data-testid="stRadio"] > div[role="radiogroup"] {{
+        gap: 8px;
+        flex-wrap: wrap;
+    }}
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label {{
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 6px 14px;
+        transition: all 0.18s ease;
+    }}
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label:hover {{
+        border-color: #6366f1;
+        background: #eef2ff;
+    }}
+
+    .active-strip {{
+        background: linear-gradient(90deg, #eef2ff 0%, #f5f3ff 100%);
+        border: 1px solid #c7d2fe;
+        border-inline-start: 4px solid #4f46e5;
+        border-radius: 12px;
+        padding: 11px 16px;
+        margin-bottom: 16px;
+        font-size: 13.5px;
+        color: #1e1b4b;
+        box-shadow: 0 2px 6px rgba(79, 70, 229, 0.06);
+    }}
+    .pill-id {{
+        background: #4f46e5;
+        color: #ffffff;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 12.5px;
+    }}
+
+    div[data-testid="stVerticalBlockBorderWrapper"] {{
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important;
+        padding: 6px !important;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }}
+
     .stButton > button[kind="primary"] {{
-        background: linear-gradient(135deg, #0e7490 0%, #1d4ed8 100%);
+        background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
         color: #ffffff;
         border: none;
-        font-weight: 600;
-        box-shadow: 0 3px 10px rgba(14, 116, 144, 0.25);
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
     }}
     .stButton > button[kind="primary"]:hover {{
-        background: linear-gradient(135deg, #155e75 0%, #1e40af 100%);
+        background: linear-gradient(135deg, #4338ca 0%, #312e81 100%);
         color: #ffffff;
+        transform: translateY(-1px);
     }}
     .stButton > button {{
         width: 100%;
-        min-height: 44px;
+        min-height: 45px;
         font-size: 14.5px;
-        border-radius: 10px;
+        font-weight: 600;
+        border-radius: 11px;
         background-color: #ffffff;
-        color: #0f294a;
+        color: #1e1b4b;
         border: 1px solid #cbd5e1;
-        transition: all 0.15s ease;
+        transition: all 0.18s ease;
     }}
     .stButton > button:hover {{
-        border-color: #0284c7;
-        background-color: #f8fafc;
+        border-color: #4f46e5;
+        background-color: #eef2ff;
+        color: #3730a3;
     }}
+
     div[data-testid="stMetric"] {{
-        background-color: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 12px;
-        padding: 12px 14px;
-        box-shadow: 0 2px 6px rgba(15, 41, 74, 0.05);
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-top: 3.5px solid #4f46e5;
+        border-radius: 14px;
+        padding: 14px 16px;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }}
     div[data-testid="stMetricValue"] {{
-        font-size: 19px;
-        font-weight: 700;
-        color: #0f294a;
+        font-size: 20px;
+        font-weight: 800;
+        color: #1e1b4b;
     }}
     div[data-testid="stMetricLabel"] {{
-        color: #475569;
+        color: #64748b;
         font-size: 12.5px;
+        font-weight: 600;
+    }}
+
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="select"] > div,
+    textarea {{
+        border-radius: 10px !important;
+        border-color: #cbd5e1 !important;
+        background-color: #f8fafc !important;
+    }}
+    div[data-testid="stDataFrame"] {{
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+    }}
+
+    .audit-item {{
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-inline-start: 3.5px solid #6366f1;
+        border-radius: 8px;
+        padding: 7px 12px;
+        margin-bottom: 6px;
+        font-size: 12.5px;
+        color: #334155;
     }}
     </style>
     """,
@@ -844,6 +1067,7 @@ st.markdown(
 st.markdown(
     f"""
     <div class="app-banner">
+        <div class="banner-pill">{t["banner_badge"]}</div>
         <h2>{t["banner_title"]}</h2>
         <p>{t["banner_sub"]}</p>
     </div>
@@ -901,14 +1125,25 @@ if dept_idx == 0:
     st.success(t["new_tid_msg"].format(tid=active_new_id))
 
     with st.container(border=True):
-        customer_name = st.text_input(t["cust_name"], "ريما القحطاني")
-        reception_staff = st.text_input(t["rec_staff"], "سالم الدوسري")
+        c_nm, c_st = st.columns(2)
+        with c_nm:
+            customer_name = st.text_input(t["cust_name"], "ريما القحطاني")
+        with c_st:
+            reception_staff = st.text_input(t["rec_staff"], "سالم الدوسري")
 
         c_ph, c_sn = st.columns(2)
         with c_ph:
-            customer_phone = st.text_input(t["mobile"], "0501234567")
+            customer_phone = st.text_input(t["mobile"], "0501234567").strip()
         with c_sn:
             device_sn = st.text_input(t["sn"], "SN-77412908").strip()
+
+        if not df_all.empty and (customer_phone or device_sn):
+            prev_visits = df_all[
+                ((df_all["customer_phone"] == customer_phone) & (customer_phone != ""))
+                | ((df_all["device_sn"] == device_sn) & (device_sn != ""))
+            ]
+            if not prev_visits.empty:
+                st.info(t["returning_cust_alert"].format(cnt=len(prev_visits)))
 
         lang_brands_map = DEVICE_BRANDS[st.session_state.lang]
         device_type_options = list(lang_brands_map.keys())
@@ -935,12 +1170,15 @@ if dept_idx == 0:
             with c_s:
                 spec_b = st.selectbox(t["stor_lbl"], t["stor_opts_pc"])
 
-        c_pr, c_dt = st.columns(2)
+        c_pr, c_dt, c_exp = st.columns(3)
         with c_pr:
             priority_level = st.selectbox(t["priority"], t["priorities"])
         with c_dt:
             ticket_date = st.date_input(t["rec_date"], datetime.now())
+        with c_exp:
+            expected_delivery = st.date_input(t["exp_delivery_lbl"], datetime.now() + timedelta(days=2))
 
+        quick_faults = st.multiselect(t["quick_issues_lbl"], t["quick_issues_opts"])
         initial_note = st.text_area(t["init_note"], placeholder=t["init_note_ph"])
         go_to_maint = st.checkbox(t["go_maint"], value=True)
 
@@ -954,22 +1192,32 @@ if dept_idx == 0:
 
         if st.button(t["save_rec_btn"], type="primary"):
             next_stage = "Maintenance" if go_to_maint else "Reception"
-            issue_val = initial_note.strip() if initial_note.strip() else t["default_rec_note"]
+            tags_prefix = f"[{' + '.join(quick_faults)}] " if quick_faults else ""
+            raw_issue = initial_note.strip() if initial_note.strip() else ("" if quick_faults else t["default_rec_note"])
+            issue_val = f"{tags_prefix}{raw_issue}".strip()
+
             age_unit = "سنوات" if st.session_state.lang == "ar" and device_age != 1 else ("سنة" if st.session_state.lang == "ar" else "yrs")
             specs_val = f"{spec_a} | {spec_b} | {device_age} {age_unit}"
+
             init_hist = append_history(
                 "[]",
                 t["depts"][0],
-                f"تم فتح التذكرة وإصدار فاتورة متابعة -> {t['stage_lbl'][next_stage]} (الفني: {assigned_tech})"
+                f"تم فتح التذكرة وإصدار إيصال متابعة -> {t['stage_lbl'][next_stage]} (الفني: {assigned_tech})"
             )
 
             cursor.execute("""
-                INSERT OR REPLACE INTO tickets VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT OR REPLACE INTO tickets (
+                    ticket_id, customer_name, reception_staff, customer_phone, device_sn,
+                    device_type, brand, device_specs, customer_issue, repaired_text,
+                    tech_notes, priority, decision, stage, payment_status, payment_method,
+                    ticket_date, technician_name, cost_est, status_history,
+                    expected_delivery, discount_val, vat_included, qa_checks
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 active_new_id,
                 customer_name.strip(),
                 reception_staff.strip(),
-                customer_phone.strip(),
+                customer_phone,
                 device_sn,
                 device_type,
                 brand,
@@ -986,6 +1234,10 @@ if dept_idx == 0:
                 assigned_tech,
                 "0 SAR",
                 init_hist,
+                str(expected_delivery),
+                "0",
+                "1",
+                "[]",
             ))
             conn.commit()
 
@@ -1024,11 +1276,11 @@ if dept_idx == 0:
                     "customer_name": "اسم العميل",
                     "device_type": "نوع الجهاز",
                     "device_specs": "مواصفات الجهاز",
-                    "customer_issue": "مشكلة الجهاز",
+                    "expected_delivery": "التسليم المتوقع",
                     "stage_disp": "القسم الحالي",
                 })
                 st.dataframe(
-                    disp_df[["رقم التذكرة", "اسم العميل", "نوع الجهاز", "مواصفات الجهاز", "مشكلة الجهاز", "القسم الحالي"]],
+                    disp_df[["رقم التذكرة", "اسم العميل", "نوع الجهاز", "مواصفات الجهاز", "التسليم المتوقع", "القسم الحالي"]],
                     use_container_width=True,
                 )
             else:
@@ -1037,11 +1289,11 @@ if dept_idx == 0:
                     "customer_name": "Customer",
                     "device_type": "Device",
                     "device_specs": "Device Specs",
-                    "customer_issue": "Reported Issue",
+                    "expected_delivery": "Est. Delivery",
                     "stage_disp": "Stage",
                 })
                 st.dataframe(
-                    disp_df[["Ticket ID", "Customer", "Device", "Device Specs", "Reported Issue", "Stage"]],
+                    disp_df[["Ticket ID", "Customer", "Device", "Device Specs", "Est. Delivery", "Stage"]],
                     use_container_width=True,
                 )
 
@@ -1074,7 +1326,7 @@ if dept_idx == 0:
             with st.container(border=True):
                 st.markdown(f"**{t['timeline_title']}**")
                 for h_item in parse_history(r_row.get("status_history", "[]")):
-                    st.caption(f"• {h_item}")
+                    st.markdown(f'<div class="audit-item">{html.escape(h_item)}</div>', unsafe_allow_html=True)
 
 # ==========================================
 # 1. الصيانة / Maintenance
@@ -1142,6 +1394,10 @@ elif dept_idx == 1:
             default_rep_val = "" if cur_rep in ["لم يُسجل عمل الفني بعد", "No technician work logged yet"] else cur_rep
             repaired_input = st.text_area(t["repaired_lbl"], value=default_rep_val, placeholder=t["repaired_ph"], key=f"m_rep_{chosen_id}")
 
+            existing_qa = parse_history(row.get("qa_checks", "[]"))
+            valid_qa_defaults = [q for q in existing_qa if q in t["qa_opts"]]
+            qa_selected = st.multiselect(t["qa_lbl"], t["qa_opts"], default=valid_qa_defaults, key=f"m_qa_{chosen_id}")
+
             st.markdown(t["cost_sec"])
             dec_idx = 0
             if row.get("decision") in t["decision_opts"]:
@@ -1157,6 +1413,10 @@ elif dept_idx == 1:
 
             if st.button(t["save_diag_btn"], type="primary", key=f"m_save_{chosen_id}"):
                 rep_final = repaired_input.strip() if repaired_input.strip() else t["repaired_empty_msg"]
+                if qa_selected:
+                    qa_summary = f" [QA: {len(qa_selected)}/{len(t['qa_opts'])}]"
+                    if "[QA:" not in rep_final:
+                        rep_final = f"{rep_final}{qa_summary}"
                 new_stage = "Billing" if send_to_billing else "Maintenance"
                 upd_hist = append_history(
                     row.get("status_history", "[]"),
@@ -1167,7 +1427,8 @@ elif dept_idx == 1:
                 cursor.execute("""
                     UPDATE tickets
                     SET repaired_text = ?, tech_notes = ?, decision = ?,
-                        stage = ?, technician_name = ?, cost_est = ?, status_history = ?
+                        stage = ?, technician_name = ?, cost_est = ?,
+                        qa_checks = ?, status_history = ?
                     WHERE ticket_id = ?
                 """, (
                     rep_final,
@@ -1176,6 +1437,7 @@ elif dept_idx == 1:
                     new_stage,
                     tech_person.strip(),
                     est_cost_input.strip(),
+                    json.dumps(qa_selected, ensure_ascii=False),
                     upd_hist,
                     chosen_id,
                 ))
@@ -1204,10 +1466,12 @@ elif dept_idx == 2:
             load_demo_data()
             st.rerun()
     else:
-        m1, m2, m3 = st.columns(3)
+        bill_total_val = sum(parse_sar_amount(x) for x in billing_pool["cost_est"])
+        m1, m2, m3, m4 = st.columns(4)
         m1.metric(t["m_in_bill"], len(billing_pool))
         m2.metric(t["m_paid"], len(billing_pool[billing_pool["pay_code"] == "Paid"]))
         m3.metric(t["m_unpaid"], len(billing_pool[billing_pool["pay_code"] == "Unpaid"]))
+        m4.metric(t["m_bill_rev"], format_sar(bill_total_val))
 
         pay_filter_sel = st.selectbox(t["filter_pay_lbl"], t["pay_filter_opts"])
 
@@ -1227,12 +1491,12 @@ elif dept_idx == 2:
                     "customer_name": "اسم العميل",
                     "customer_issue": "مشكلة الجهاز",
                     "repaired_text": "ما عمله الفني",
-                    "cost_est": "المبلغ",
+                    "cost_est": "الإجمالي",
                     "pay_disp": "حالة الدفع",
                     "payment_method": "طريقة الدفع",
                 })
                 st.dataframe(
-                    disp_bill[["رقم التذكرة", "اسم العميل", "مشكلة الجهاز", "ما عمله الفني", "المبلغ", "حالة الدفع", "طريقة الدفع"]],
+                    disp_bill[["رقم التذكرة", "اسم العميل", "مشكلة الجهاز", "ما عمله الفني", "الإجمالي", "حالة الدفع", "طريقة الدفع"]],
                     use_container_width=True,
                 )
             else:
@@ -1241,12 +1505,12 @@ elif dept_idx == 2:
                     "customer_name": "Customer",
                     "customer_issue": "Reported Issue",
                     "repaired_text": "Technician Work",
-                    "cost_est": "Amount",
+                    "cost_est": "Total",
                     "pay_disp": "Payment",
                     "payment_method": "Method",
                 })
                 st.dataframe(
-                    disp_bill[["Ticket ID", "Customer", "Reported Issue", "Technician Work", "Amount", "Payment", "Method"]],
+                    disp_bill[["Ticket ID", "Customer", "Reported Issue", "Technician Work", "Total", "Payment", "Method"]],
                     use_container_width=True,
                 )
 
@@ -1266,9 +1530,11 @@ elif dept_idx == 2:
             st.session_state.current_ticket_id = bill_id
             brow = billing_pool[billing_pool["ticket_id"] == bill_id].iloc[0]
 
-            c_cost, c_pay, c_meth = st.columns(3)
+            c_cost, c_disc, c_pay, c_meth = st.columns(4)
             with c_cost:
-                new_cost = st.text_input(t["final_cost"], value=str(brow.get("cost_est") or "0 SAR"), key=f"b_cost_{bill_id}")
+                base_cost_in = st.text_input(t["final_cost"], value=str(brow.get("cost_est") or "0 SAR"), key=f"b_cost_{bill_id}")
+            with c_disc:
+                disc_in = st.text_input(t["discount_lbl"], value=str(brow.get("discount_val") or "0"), key=f"b_disc_{bill_id}")
             with c_pay:
                 pay_default_idx = 1 if brow.get("pay_code") == "Paid" else 0
                 new_pay_lbl = st.selectbox(t["pay_status"], t["pay_opts"], index=pay_default_idx, key=f"b_pay_{bill_id}")
@@ -1279,6 +1545,17 @@ elif dept_idx == 2:
                     meth_idx = t["pay_methods"].index(brow.get("payment_method"))
                 new_method = st.selectbox(t["pay_method_lbl"], t["pay_methods"], index=meth_idx, key=f"b_meth_{bill_id}")
 
+            apply_vat = st.checkbox(t["vat_chk_lbl"], value=(str(brow.get("vat_included", "1")) == "1"), key=f"b_vat_{bill_id}")
+            sub_v, disc_v, vat_v, grand_v = compute_billing_totals(base_cost_in, disc_in, apply_vat)
+            final_total_str = format_sar(grand_v)
+
+            st.info(
+                f"**المبلغ الأساسي:** `{format_sar(sub_v)}` &nbsp;|&nbsp; "
+                f"**الخصم:** `{format_sar(disc_v)}` &nbsp;|&nbsp; "
+                f"**ضريبة 15%:** `{format_sar(vat_v)}` &nbsp;|&nbsp; "
+                f"**الإجمالي النهائي:** `{final_total_str}`"
+            )
+
             move_stage_lbl = st.selectbox(t["move_stage"], t["bill_stage_choices"], index=0, key=f"b_stg_{bill_id}")
             stage_to_db = "Billing" if move_stage_lbl == t["bill_stage_choices"][0] else "Maintenance"
 
@@ -1286,13 +1563,23 @@ elif dept_idx == 2:
                 pay_hist = append_history(
                     brow.get("status_history", "[]"),
                     t["depts"][2],
-                    f"حالة الدفع: {new_pay_lbl} ({new_method}) — المبلغ: {new_cost.strip()}"
+                    f"حالة الدفع: {new_pay_lbl} ({new_method}) — الإجمالي شامل الضريبة: {final_total_str}"
                 )
                 cursor.execute("""
                     UPDATE tickets
-                    SET cost_est = ?, payment_status = ?, payment_method = ?, stage = ?, status_history = ?
+                    SET cost_est = ?, discount_val = ?, vat_included = ?,
+                        payment_status = ?, payment_method = ?, stage = ?, status_history = ?
                     WHERE ticket_id = ?
-                """, (new_cost.strip(), new_pay_db, new_method, stage_to_db, pay_hist, bill_id))
+                """, (
+                    final_total_str,
+                    str(disc_v),
+                    "1" if apply_vat else "0",
+                    new_pay_db,
+                    new_method,
+                    stage_to_db,
+                    pay_hist,
+                    bill_id,
+                ))
                 conn.commit()
                 st.session_state.current_ticket_id = bill_id
                 if stage_to_db == "Maintenance":
@@ -1317,8 +1604,11 @@ elif dept_idx == 2:
                 mode="billing",
                 pay_label=new_pay_lbl,
                 method_label=new_method,
-                final_amount=new_cost.strip(),
+                final_amount=final_total_str,
                 is_paid=(new_pay_db == "Paid"),
+                subtotal_str=format_sar(sub_v),
+                discount_str=format_sar(disc_v),
+                vat_str=format_sar(vat_v),
             )
 
 # ==========================================
@@ -1351,13 +1641,18 @@ elif dept_idx == 3:
                 load_demo_data()
                 st.rerun()
         else:
+            total_rev_all = sum(parse_sar_amount(x) for x in df_all["cost_est"])
+            collected_rev_all = sum(
+                parse_sar_amount(r["cost_est"]) for _, r in df_all.iterrows() if r.get("pay_code") == "Paid"
+            )
+
             m1, m2 = st.columns(2)
             m1.metric(t["m_total"], len(df_all))
             m2.metric(t["m_urgent"], len(df_all[df_all["priority"].isin(["Urgent", "عاجلة"])]))
 
             m3, m4 = st.columns(2)
-            m3.metric(t["m_work"], len(df_all[df_all["stage_code"].isin(["Maintenance", "Billing"])]))
-            m4.metric(t["m_paid_mgr"], len(df_all[df_all["pay_code"] == "Paid"]))
+            m3.metric(t["m_total_rev"], format_sar(total_rev_all))
+            m4.metric(t["m_collected_rev"], format_sar(collected_rev_all))
 
             repeated_sn = df_all["device_sn"].value_counts()
             repeated_sn = repeated_sn[repeated_sn > 1]
@@ -1368,15 +1663,15 @@ elif dept_idx == 3:
             c_ch1, c_ch2 = st.columns(2)
             with c_ch1:
                 st.markdown(t["chart_stage"])
-                st.bar_chart(df_all["stage_disp"].value_counts())
+                st.bar_chart(df_all["stage_disp"].value_counts(), color="#4f46e5")
             with c_ch2:
-                st.markdown(t["chart_dec"])
-                st.bar_chart(df_all["decision"].value_counts())
+                st.markdown(t["chart_tech"])
+                st.bar_chart(df_all["technician_name"].value_counts(), color="#7c3aed")
 
             st.markdown("---")
             st.markdown(t["mgr_all_inv_sec"])
             with st.container(border=True):
-                ac_b1, ac_b2 = st.columns(2)
+                ac_b1, ac_b2, ac_b3 = st.columns(3)
                 with ac_b1:
                     if st.button(t["mgr_all_inv_show"], type="primary", key="mgr_show_all_inv_btn"):
                         st.session_state.show_mgr_all_invoice = True
@@ -1385,6 +1680,17 @@ elif dept_idx == 3:
                     if st.session_state.show_mgr_all_invoice and st.button(t["mgr_all_inv_hide"], key="mgr_hide_all_inv_btn"):
                         st.session_state.show_mgr_all_invoice = False
                         st.rerun()
+                with ac_b3:
+                    csv_export = df_all.drop(
+                        columns=["stage_code", "pay_code", "stage_disp", "pay_disp"], errors="ignore"
+                    ).to_csv(index=False).encode("utf-8-sig")
+                    st.download_button(
+                        label=t["mgr_export_csv"],
+                        data=csv_export,
+                        file_name=f"helpdesk_tickets_{datetime.now().strftime('%Y%m%d')}.csv",
+                        mime="text/csv",
+                        use_container_width=True,
+                    )
 
                 if st.session_state.show_mgr_all_invoice:
                     render_all_customers_single_invoice(df_all, is_rtl=(st.session_state.lang == "ar"))
@@ -1549,7 +1855,13 @@ elif dept_idx == 3:
                     }[add_stage_lbl]
                     new_hist = append_history("[]", t["depts"][3], f"إنشاء تذكرة من لوحة المدير في قسم {add_stage_lbl}")
                     cursor.execute("""
-                        INSERT INTO tickets VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO tickets (
+                            ticket_id, customer_name, reception_staff, customer_phone, device_sn,
+                            device_type, brand, device_specs, customer_issue, repaired_text,
+                            tech_notes, priority, decision, stage, payment_status, payment_method,
+                            ticket_date, technician_name, cost_est, status_history,
+                            expected_delivery, discount_val, vat_included, qa_checks
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         new_mgr_tid,
                         add_cust.strip(),
@@ -1571,6 +1883,10 @@ elif dept_idx == 3:
                         "فهد المطيري",
                         add_cost.strip(),
                         new_hist,
+                        str((datetime.now() + timedelta(days=2)).date()),
+                        "0",
+                        "1",
+                        "[]",
                     ))
                     conn.commit()
                     st.session_state.current_ticket_id = new_mgr_tid
