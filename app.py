@@ -444,7 +444,7 @@ TEXTS = {
         "banner_title": "🏢 نظام إدارة مركز الصيانة والدعم الفني",
         "banner_sub": "إدارة متكاملة للتذاكر، فحص الجودة (QA)، والفواتير الضريبية الموحدة",
         "depts": ["الاستقبال", "الصيانة", "الحساب", "المدير", "نبذة عن الموقع"],
-        "dept_tabs": ["🛎️ الاستقبال", "🔧 الصيانة", "💳 الحساب", "🔐 المدير", "📌 نبذة"],
+        "dept_tabs": ["🛎️ الاستقبال", "🔧 الصيانة", "💳 الحساب", "🔐 المدير", "📌 نبذة عن الموقع"],
         "stage_lbl": {
             "Reception": "الاستقبال",
             "Maintenance": "الصيانة",
@@ -497,6 +497,7 @@ TEXTS = {
         "save_rec_btn": "📥 حفظ التذكرة وإصدار إيصال المتابعة",
         "default_rec_note": "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني.",
         "saved_rec_msg": "✅ تم حفظ التذكرة برقم `{tid}` وإصدار إيصال المتابعة.",
+        "saved_rec_moved_msg": "✅ تم حفظ التذكرة `{tid}` ونقلها إلى **الصيانة** — اضغط على تبويبة **«🔧 الصيانة»** بالأعلى للمتابعة.",
         "show_track_card_btn": "🧾 عرض إيصال المتابعة",
         "hide_track_card_btn": "✖️ إخفاء إيصال المتابعة",
         "reg_tickets": "📋 التذاكر المسجلة وتتبع حالة الجهاز",
@@ -507,8 +508,7 @@ TEXTS = {
         "load_demo": "✨ تعبئة بيانات تجريبية للاختبار",
         "maint_title": "🔧 قسم الصيانة — التشخيص الفني وفحص الجودة (QA)",
         "maint_caption": "مراجعة بيانات الاستلام، توثيق الإصلاح، وإتمام قائمة فحص الجودة قبل التسليم.",
-        "no_maint_tickets": "📭 لا توجد تذاكر مخصصة لقسم الصيانة حالياً.",
-        "go_rec_btn": "🛎️ الذهاب لقسم الاستقبال",
+        "no_maint_tickets": "📭 لا توجد تذاكر مخصصة لقسم الصيانة حالياً. انتقل إلى تبويبة «🛎️ الاستقبال» لتسجيل تذكرة جديدة.",
         "pick_ticket_maint": "اختر الجهاز / التذكرة الموجودة في الصيانة:",
         "fixed_tid": "**رقم التذكرة الثابت:** `{tid}` | **القسم الحالي:** `{stage}` | **الفني المسؤول:** `{tech}`",
         "cust_info_line": "**العميل:** {cust} | **موظف الاستقبال:** {staff} | **رقم الجوال:** {phone}",
@@ -543,6 +543,7 @@ TEXTS = {
         "send_bill": "نقل التذكرة بنفس الرقم إلى قسم الحساب بعد الحفظ",
         "save_diag_btn": "🛠️ حفظ عمل الفني ونقل التذكرة",
         "saved_diag_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}`.",
+        "saved_diag_moved_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}` ونقلها إلى **الحساب** — اضغط على تبويبة **«💳 الحساب»** بالأعلى.",
         "bill_title": "💳 قسم الحساب — الفوترة الضريبية (15% VAT) وتأكيد الدفع",
         "bill_caption": "احتساب تلقائي للخصم وضريبة القيمة المضافة وإصدار فاتورة ضريبية موحدة قابلة للطباعة.",
         "no_bill_tickets": "📭 لا توجد فواتير محوّلة إلى قسم الحساب حالياً.",
@@ -568,12 +569,12 @@ TEXTS = {
         "print_btn": "🖨️ معاينة وطباعة الفاتورة الضريبية",
         "hide_print_btn": "✖️ إخفاء الفاتورة",
         "mgr_title": "🔐 قسم المدير — التحليلات المالية والإدارة الكاملة",
-        "mgr_warn": "هذا القسم مخصص للمدير ولا يُفتح إلا برقم الدخول الخاص. يمكن لمسؤول التوظيف الاطلاع على الرقم في تبويب «نبذة».",
+        "mgr_warn": "هذا القسم مخصص للمدير ولا يُفتح إلا برقم الدخول الخاص. يمكن لمسؤول التوظيف الاطلاع على الرقم في تبويب «نبذة عن الموقع».",
         "pin_lbl": "أدخل رقم الدخول الخاص بالمدير:",
         "pin_ph": "مثال: MGR-2026",
         "unlock_btn": "🔓 دخول إلى لوحة المدير",
         "pin_ok": "✅ تم التحقق من رقم الدخول وتفعيل جميع الصلاحيات.",
-        "pin_err": "❌ رقم الدخول غير صحيح. راجع «نبذة» لمعرفة رقم الدخول المخصص للتجربة.",
+        "pin_err": "❌ رقم الدخول غير صحيح. راجع «نبذة عن الموقع» لمعرفة رقم الدخول المخصص للتجربة.",
         "lock_btn": "🔒 قفل / خروج من قسم المدير",
         "mgr_caption": "لوحة تحكم تنفيذية: مؤشرات الإيرادات، أداء الفنيين، التقرير المالي الموحد، التصدير، والتعديل الكامل.",
         "m_total": "إجمالي التذاكر",
@@ -692,6 +693,7 @@ TEXTS = {
         "save_rec_btn": "📥 Save Ticket & Issue Tracking Receipt",
         "default_rec_note": "Registered at reception pending technical inspection.",
         "saved_rec_msg": "✅ Ticket `{tid}` saved and tracking receipt generated.",
+        "saved_rec_moved_msg": "✅ Ticket `{tid}` saved and routed to **Maintenance** — tap the **«🔧 Maintenance»** tab above.",
         "show_track_card_btn": "🧾 Show Tracking Receipt",
         "hide_track_card_btn": "✖️ Hide Tracking Receipt",
         "reg_tickets": "📋 Registered Tickets & Device Tracking",
@@ -702,8 +704,7 @@ TEXTS = {
         "load_demo": "✨ Load Demo Data",
         "maint_title": "🔧 Maintenance — Technical Diagnosis & QA Checklist",
         "maint_caption": "Review intake details, document repair work, and complete pre-delivery QA checks.",
-        "no_maint_tickets": "📭 No tickets assigned to Maintenance right now.",
-        "go_rec_btn": "🛎️ Go to Reception",
+        "no_maint_tickets": "📭 No tickets assigned to Maintenance right now. Switch to «🛎️ Reception» tab to create one.",
         "pick_ticket_maint": "Select Maintenance ticket / device:",
         "fixed_tid": "**Ticket ID:** `{tid}` | **Current Stage:** `{stage}` | **Technician:** `{tech}`",
         "cust_info_line": "**Customer:** {cust} | **Receptionist:** {staff} | **Mobile:** {phone}",
@@ -738,6 +739,7 @@ TEXTS = {
         "send_bill": "Send ticket with the same ID to Billing after saving",
         "save_diag_btn": "🛠️ Save Technician Work & Forward",
         "saved_diag_msg": "✅ Technician work saved for ticket `{tid}`.",
+        "saved_diag_moved_msg": "✅ Technician work saved for `{tid}` and routed to **Billing** — tap the **«💳 Billing»** tab above.",
         "bill_title": "💳 Billing — Tax Invoicing (15% VAT) & Payment Confirmation",
         "bill_caption": "Automatic discount & 15% VAT calculation with unified printable tax invoice.",
         "no_bill_tickets": "📭 No invoices transferred to Billing right now.",
@@ -831,9 +833,6 @@ TEXTS = {
 if "lang" not in st.session_state:
     st.session_state.lang = "ar"
 
-if "active_dept_idx" not in st.session_state:
-    st.session_state.active_dept_idx = 0
-
 if "draft_ticket_id" not in st.session_state:
     st.session_state.draft_ticket_id = generate_unique_ticket_id()
 
@@ -858,6 +857,9 @@ if "show_mgr_card" not in st.session_state:
 if "show_mgr_all_invoice" not in st.session_state:
     st.session_state.show_mgr_all_invoice = False
 
+if "flash_notice" not in st.session_state:
+    st.session_state.flash_notice = ""
+
 st.set_page_config(
     page_title=TEXTS[st.session_state.lang]["page_title"],
     page_icon="🏢",
@@ -865,19 +867,15 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# أزرار اختيار اللغة
-with st.container():
-    st.markdown('<div class="lang-row">', unsafe_allow_html=True)
-    l_spacer, l_ar, l_en = st.columns([3, 1.4, 1.4])
-    with l_ar:
-        if st.button("🇸🇦 العربية", type="primary" if st.session_state.lang == "ar" else "secondary", key="btn_lang_ar"):
-            st.session_state.lang = "ar"
-            st.rerun()
-    with l_en:
-        if st.button("🇬🇧 English", type="primary" if st.session_state.lang == "en" else "secondary", key="btn_lang_en"):
-            st.session_state.lang = "en"
-            st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
+_, lang_col1, lang_col2 = st.columns([4, 1.3, 1.3])
+with lang_col1:
+    if st.button("🇸🇦 العربية", type="primary" if st.session_state.lang == "ar" else "secondary", key="btn_lang_ar"):
+        st.session_state.lang = "ar"
+        st.rerun()
+with lang_col2:
+    if st.button("🇬🇧 English", type="primary" if st.session_state.lang == "en" else "secondary", key="btn_lang_en"):
+        st.session_state.lang = "en"
+        st.rerun()
 
 t = TEXTS[st.session_state.lang]
 border_prop = "border-right: 5px solid #818cf8;" if t["dir"] == "rtl" else "border-left: 5px solid #818cf8;"
@@ -951,41 +949,45 @@ st.markdown(
         font-size: 13.5px;
     }}
 
-    /* شريط الأقسام الأفقي المتجاوب على الجوال والكمبيوتر */
-    div[data-testid="stVerticalBlock"]:has(.dept-nav-marker) div[data-testid="stHorizontalBlock"] {{
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: wrap !important;
-        gap: 6px !important;
+    /* تصميم التبويبات الحديثة (Modern Tabs) */
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] {{
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
-        padding: 8px !important;
-        border-radius: 16px !important;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
-        margin-bottom: 12px !important;
-    }}
-    div[data-testid="stVerticalBlock"]:has(.dept-nav-marker) div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
-        flex: 1 1 auto !important;
-        width: auto !important;
-        min-width: 92px !important;
-    }}
-    div[data-testid="stVerticalBlock"]:has(.dept-nav-marker) .stButton > button {{
-        min-height: 40px !important;
-        padding: 6px 10px !important;
-        font-size: 13px !important;
-        border-radius: 11px !important;
-    }}
-
-    /* أزرار اللغة أفقية دائماً على الجوال */
-    div[data-testid="stVerticalBlock"]:has(.lang-row) div[data-testid="stHorizontalBlock"] {{
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
+        border-radius: 14px !important;
+        padding: 6px !important;
         gap: 6px !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+        overflow-x: auto !important;
     }}
-    div[data-testid="stVerticalBlock"]:has(.lang-row) div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
-        flex: 1 1 auto !important;
-        width: auto !important;
+    div[data-testid="stTabs"] button[data-baseweb="tab"] {{
+        border-radius: 10px !important;
+        padding: 10px 16px !important;
+        font-weight: 700 !important;
+        font-size: 14px !important;
+        color: #334155 !important;
+        background: #f8fafc !important;
+        border: 1px solid transparent !important;
+        transition: all 0.18s ease !important;
+        white-space: nowrap !important;
+    }}
+    div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {{
+        background: #eef2ff !important;
+        color: #4f46e5 !important;
+    }}
+    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {{
+        background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28) !important;
+    }}
+    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] p,
+    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] span {{
+        color: #ffffff !important;
+    }}
+    div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
+        display: none !important;
+    }}
+    div[data-testid="stTabs"] [data-baseweb="tab-border"] {{
+        display: none !important;
     }}
 
     .active-strip {{
@@ -994,8 +996,8 @@ st.markdown(
         border-inline-start: 4px solid #4f46e5 !important;
         border-radius: 12px;
         padding: 11px 16px;
-        margin-top: 4px;
-        margin-bottom: 16px;
+        margin-top: 6px;
+        margin-bottom: 14px;
         font-size: 13.5px;
         color: #1e1b4b !important;
         box-shadow: 0 2px 6px rgba(79, 70, 229, 0.06);
@@ -1037,7 +1039,7 @@ st.markdown(
         font-size: 13.5px;
         font-weight: 700;
         border-radius: 12px;
-        background-color: #f8fafc !important;
+        background-color: #ffffff !important;
         color: #1e1b4b !important;
         border: 1.5px solid #cbd5e1 !important;
         transition: all 0.18s ease;
@@ -1113,24 +1115,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# شريط اختيار الأقسام الأفقي المتجاوب
-with st.container():
-    st.markdown('<div class="dept-nav-marker"></div>', unsafe_allow_html=True)
-    nav_cols = st.columns(len(t["dept_tabs"]))
-    for idx, tab_label in enumerate(t["dept_tabs"]):
-        with nav_cols[idx]:
-            is_active = (st.session_state.active_dept_idx == idx)
-            if st.button(
-                tab_label,
-                key=f"nav_dept_btn_{idx}",
-                type="primary" if is_active else "secondary",
-                use_container_width=True,
-            ):
-                st.session_state.active_dept_idx = idx
-                st.rerun()
-
-dept_idx = st.session_state.active_dept_idx
-
 df_all = pd.read_sql_query("SELECT * FROM tickets", conn)
 if not df_all.empty:
     df_all["stage_code"] = df_all["stage"].map(normalize_stage)
@@ -1157,10 +1141,17 @@ if st.session_state.current_ticket_id and not df_all.empty:
             unsafe_allow_html=True,
         )
 
+if st.session_state.flash_notice:
+    st.success(st.session_state.flash_notice)
+    st.session_state.flash_notice = ""
+
+# شريط التبويبات (Tabs) للأقسام
+tab_rec, tab_maint, tab_bill, tab_mgr, tab_about = st.tabs(t["dept_tabs"])
+
 # ==========================================
 # 0. الاستقبال / Reception
 # ==========================================
-if dept_idx == 0:
+with tab_rec:
     st.subheader(t["rec_title"])
     st.caption(t["rec_caption"])
 
@@ -1170,15 +1161,15 @@ if dept_idx == 0:
     with st.container(border=True):
         c_nm, c_st = st.columns(2)
         with c_nm:
-            customer_name = st.text_input(t["cust_name"], "ريما القحطاني")
+            customer_name = st.text_input(t["cust_name"], "ريما القحطاني", key="rec_cust_name")
         with c_st:
-            reception_staff = st.text_input(t["rec_staff"], "سالم الدوسري")
+            reception_staff = st.text_input(t["rec_staff"], "سالم الدوسري", key="rec_staff_name")
 
         c_ph, c_sn = st.columns(2)
         with c_ph:
-            customer_phone = st.text_input(t["mobile"], "0501234567").strip()
+            customer_phone = st.text_input(t["mobile"], "0501234567", key="rec_phone").strip()
         with c_sn:
-            device_sn = st.text_input(t["sn"], "SN-77412908").strip()
+            device_sn = st.text_input(t["sn"], "SN-77412908", key="rec_sn").strip()
 
         if not df_all.empty and (customer_phone or device_sn):
             prev_visits = df_all[
@@ -1193,47 +1184,47 @@ if dept_idx == 0:
 
         c_ty, c_br = st.columns(2)
         with c_ty:
-            device_type = st.selectbox(t["dev_type"], device_type_options)
+            device_type = st.selectbox(t["dev_type"], device_type_options, key="rec_dev_type")
         with c_br:
             matching_brands = lang_brands_map[device_type]
-            brand = st.selectbox(t["brand"], matching_brands)
+            brand = st.selectbox(t["brand"], matching_brands, key="rec_brand")
 
         st.markdown(t["rec_specs_sec"])
         mobile_mode = is_mobile_or_tablet(device_type)
-        device_age = st.slider(t["age_lbl"], 0, 15, 2)
+        device_age = st.slider(t["age_lbl"], 0, 15, 2, key="rec_age")
         c_r, c_s = st.columns(2)
         if mobile_mode:
             with c_r:
-                spec_a = st.selectbox(t["cap_lbl_mob"], t["cap_opts_mob"], index=2)
+                spec_a = st.selectbox(t["cap_lbl_mob"], t["cap_opts_mob"], index=2, key="rec_cap")
             with c_s:
-                spec_b = st.selectbox(t["os_lbl_mob"], t["os_opts_mob"])
+                spec_b = st.selectbox(t["os_lbl_mob"], t["os_opts_mob"], key="rec_os")
         else:
             with c_r:
-                spec_a = st.selectbox(t["ram_lbl"], ["4 GB", "8 GB", "16 GB", "32 GB", "64 GB"], index=1)
+                spec_a = st.selectbox(t["ram_lbl"], ["4 GB", "8 GB", "16 GB", "32 GB", "64 GB"], index=1, key="rec_ram")
             with c_s:
-                spec_b = st.selectbox(t["stor_lbl"], t["stor_opts_pc"])
+                spec_b = st.selectbox(t["stor_lbl"], t["stor_opts_pc"], key="rec_stor")
 
         c_pr, c_dt, c_exp = st.columns(3)
         with c_pr:
-            priority_level = st.selectbox(t["priority"], t["priorities"])
+            priority_level = st.selectbox(t["priority"], t["priorities"], key="rec_prio")
         with c_dt:
-            ticket_date = st.date_input(t["rec_date"], datetime.now())
+            ticket_date = st.date_input(t["rec_date"], datetime.now(), key="rec_date")
         with c_exp:
-            expected_delivery = st.date_input(t["exp_delivery_lbl"], datetime.now() + timedelta(days=2))
+            expected_delivery = st.date_input(t["exp_delivery_lbl"], datetime.now() + timedelta(days=2), key="rec_exp_del")
 
-        quick_faults = st.multiselect(t["quick_issues_lbl"], t["quick_issues_opts"])
-        initial_note = st.text_area(t["init_note"], placeholder=t["init_note_ph"])
-        go_to_maint = st.checkbox(t["go_maint"], value=True)
+        quick_faults = st.multiselect(t["quick_issues_lbl"], t["quick_issues_opts"], key="rec_q_faults")
+        initial_note = st.text_area(t["init_note"], placeholder=t["init_note_ph"], key="rec_init_note")
+        go_to_maint = st.checkbox(t["go_maint"], value=True, key="rec_go_maint")
 
         assigned_tech = "فهد المطيري"
         if go_to_maint:
-            tech_choice = st.selectbox(t["assign_tech_lbl"], TECH_OPTIONS)
+            tech_choice = st.selectbox(t["assign_tech_lbl"], TECH_OPTIONS, key="rec_tech_sel")
             if tech_choice == "فني آخر (اكتب الاسم)":
-                assigned_tech = st.text_input(t["custom_tech_lbl"], value="فهد المطيري").strip() or "فهد المطيري"
+                assigned_tech = st.text_input(t["custom_tech_lbl"], value="فهد المطيري", key="rec_tech_custom").strip() or "فهد المطيري"
             else:
                 assigned_tech = tech_choice
 
-        if st.button(t["save_rec_btn"], type="primary"):
+        if st.button(t["save_rec_btn"], type="primary", key="rec_save_btn"):
             next_stage = "Maintenance" if go_to_maint else "Reception"
             tags_prefix = f"[{' + '.join(quick_faults)}] " if quick_faults else ""
             raw_issue = initial_note.strip() if initial_note.strip() else ("" if quick_faults else t["default_rec_note"])
@@ -1286,19 +1277,18 @@ if dept_idx == 0:
 
             st.session_state.current_ticket_id = active_new_id
             st.session_state.draft_ticket_id = generate_unique_ticket_id()
-
-            if go_to_maint:
-                st.session_state.active_dept_idx = 1
-                st.rerun()
-            else:
-                st.success(t["saved_rec_msg"].format(tid=active_new_id))
-                st.rerun()
+            st.session_state.flash_notice = (
+                t["saved_rec_moved_msg"].format(tid=active_new_id)
+                if go_to_maint
+                else t["saved_rec_msg"].format(tid=active_new_id)
+            )
+            st.rerun()
 
     st.markdown("---")
     st.markdown(f"#### {t['reg_tickets']}")
     if df_all.empty:
         st.info(t["no_tickets"])
-        if st.button(t["load_demo"]):
+        if st.button(t["load_demo"], key="rec_load_demo"):
             load_demo_data()
             st.rerun()
     else:
@@ -1344,7 +1334,7 @@ if dept_idx == 0:
             rec_def = 0
             if st.session_state.current_ticket_id in rec_ids:
                 rec_def = rec_ids.index(st.session_state.current_ticket_id)
-            picked_rec_id = st.selectbox(t["track_pick"], rec_ids, index=rec_def)
+            picked_rec_id = st.selectbox(t["track_pick"], rec_ids, index=rec_def, key="rec_pick_track")
             r_row = track_df[track_df["ticket_id"] == picked_rec_id].iloc[0].to_dict()
             r_row["stage_disp"] = track_df[track_df["ticket_id"] == picked_rec_id].iloc[0]["stage_disp"]
 
@@ -1374,7 +1364,7 @@ if dept_idx == 0:
 # ==========================================
 # 1. الصيانة / Maintenance
 # ==========================================
-elif dept_idx == 1:
+with tab_maint:
     st.subheader(t["maint_title"])
     st.caption(t["maint_caption"])
 
@@ -1382,12 +1372,8 @@ elif dept_idx == 1:
 
     if maint_df.empty:
         st.info(t["no_maint_tickets"])
-        c_b1, c_b2 = st.columns(2)
-        if df_all.empty and c_b1.button(t["load_demo"]):
+        if df_all.empty and st.button(t["load_demo"], key="maint_load_demo"):
             load_demo_data()
-            st.rerun()
-        if c_b2.button(t["go_rec_btn"]):
-            st.session_state.active_dept_idx = 0
             st.rerun()
     else:
         ticket_ids = maint_df["ticket_id"].tolist()
@@ -1399,7 +1385,7 @@ elif dept_idx == 1:
             r = maint_df[maint_df["ticket_id"] == tid].iloc[0]
             return f"{r['ticket_id']} | {r['customer_name']} — {r['device_type']} ({r['brand']})"
 
-        chosen_id = st.selectbox(t["pick_ticket_maint"], ticket_ids, index=default_idx, format_func=fmt_maint)
+        chosen_id = st.selectbox(t["pick_ticket_maint"], ticket_ids, index=default_idx, format_func=fmt_maint, key="maint_sel_tid")
         st.session_state.current_ticket_id = chosen_id
         row = maint_df[maint_df["ticket_id"] == chosen_id].iloc[0]
 
@@ -1486,18 +1472,17 @@ elif dept_idx == 1:
                 ))
                 conn.commit()
                 st.session_state.current_ticket_id = chosen_id
-
-                if send_to_billing:
-                    st.session_state.active_dept_idx = 2
-                    st.rerun()
-                else:
-                    st.success(t["saved_diag_msg"].format(tid=chosen_id))
-                    st.rerun()
+                st.session_state.flash_notice = (
+                    t["saved_diag_moved_msg"].format(tid=chosen_id)
+                    if send_to_billing
+                    else t["saved_diag_msg"].format(tid=chosen_id)
+                )
+                st.rerun()
 
 # ==========================================
 # 2. الحساب / Billing
 # ==========================================
-elif dept_idx == 2:
+with tab_bill:
     st.subheader(t["bill_title"])
     st.caption(t["bill_caption"])
 
@@ -1505,7 +1490,7 @@ elif dept_idx == 2:
 
     if billing_pool.empty:
         st.info(t["no_bill_tickets"])
-        if df_all.empty and st.button(t["load_demo"], type="primary"):
+        if df_all.empty and st.button(t["load_demo"], type="primary", key="bill_load_demo"):
             load_demo_data()
             st.rerun()
     else:
@@ -1516,7 +1501,7 @@ elif dept_idx == 2:
         m3.metric(t["m_unpaid"], len(billing_pool[billing_pool["pay_code"] == "Unpaid"]))
         m4.metric(t["m_bill_rev"], format_sar(bill_total_val))
 
-        pay_filter_sel = st.selectbox(t["filter_pay_lbl"], t["pay_filter_opts"])
+        pay_filter_sel = st.selectbox(t["filter_pay_lbl"], t["pay_filter_opts"], key="bill_pay_filter")
 
         filtered_bill = billing_pool.copy()
         if pay_filter_sel == t["pay_filter_opts"][1]:
@@ -1553,4 +1538,448 @@ elif dept_idx == 2:
                     "payment_method": "Method",
                 })
                 st.dataframe(
-                    disp_bill[["Ticket ID", "Customer
+                    disp_bill[["Ticket ID", "Customer", "Reported Issue", "Technician Work", "Total", "Payment", "Method"]],
+                    use_container_width=True,
+                )
+
+        bill_ids = billing_pool["ticket_id"].tolist()
+        bill_default = 0
+        if st.session_state.current_ticket_id in bill_ids:
+            bill_default = bill_ids.index(st.session_state.current_ticket_id)
+
+        st.markdown(t["bill_mgmt"])
+
+        def fmt_bill(tid):
+            r = billing_pool[billing_pool["ticket_id"] == tid].iloc[0]
+            return f"{r['ticket_id']} | {r['customer_name']} ({r['pay_disp']})"
+
+        with st.container(border=True):
+            bill_id = st.selectbox(t["pick_ticket_bill"], bill_ids, index=bill_default, format_func=fmt_bill, key="bill_sel_tid")
+            st.session_state.current_ticket_id = bill_id
+            brow = billing_pool[billing_pool["ticket_id"] == bill_id].iloc[0]
+
+            c_cost, c_disc, c_pay, c_meth = st.columns(4)
+            with c_cost:
+                base_cost_in = st.text_input(t["final_cost"], value=str(brow.get("cost_est") or "0 SAR"), key=f"b_cost_{bill_id}")
+            with c_disc:
+                disc_in = st.text_input(t["discount_lbl"], value=str(brow.get("discount_val") or "0"), key=f"b_disc_{bill_id}")
+            with c_pay:
+                pay_default_idx = 1 if brow.get("pay_code") == "Paid" else 0
+                new_pay_lbl = st.selectbox(t["pay_status"], t["pay_opts"], index=pay_default_idx, key=f"b_pay_{bill_id}")
+                new_pay_db = "Paid" if new_pay_lbl == t["pay_opts"][1] else "Unpaid"
+            with c_meth:
+                meth_idx = 0
+                if brow.get("payment_method") in t["pay_methods"]:
+                    meth_idx = t["pay_methods"].index(brow.get("payment_method"))
+                new_method = st.selectbox(t["pay_method_lbl"], t["pay_methods"], index=meth_idx, key=f"b_meth_{bill_id}")
+
+            apply_vat = st.checkbox(t["vat_chk_lbl"], value=(str(brow.get("vat_included", "1")) == "1"), key=f"b_vat_{bill_id}")
+            sub_v, disc_v, vat_v, grand_v = compute_billing_totals(base_cost_in, disc_in, apply_vat)
+            final_total_str = format_sar(grand_v)
+
+            st.info(
+                f"**المبلغ الأساسي:** `{format_sar(sub_v)}` &nbsp;|&nbsp; "
+                f"**الخصم:** `{format_sar(disc_v)}` &nbsp;|&nbsp; "
+                f"**ضريبة 15%:** `{format_sar(vat_v)}` &nbsp;|&nbsp; "
+                f"**الإجمالي النهائي:** `{final_total_str}`"
+            )
+
+            move_stage_lbl = st.selectbox(t["move_stage"], t["bill_stage_choices"], index=0, key=f"b_stg_{bill_id}")
+            stage_to_db = "Billing" if move_stage_lbl == t["bill_stage_choices"][0] else "Maintenance"
+
+            if st.button(t["save_bill_btn"], type="primary", key=f"b_save_{bill_id}"):
+                pay_hist = append_history(
+                    brow.get("status_history", "[]"),
+                    t["depts"][2],
+                    f"حالة الدفع: {new_pay_lbl} ({new_method}) — الإجمالي شامل الضريبة: {final_total_str}"
+                )
+                cursor.execute("""
+                    UPDATE tickets
+                    SET cost_est = ?, discount_val = ?, vat_included = ?,
+                        payment_status = ?, payment_method = ?, stage = ?, status_history = ?
+                    WHERE ticket_id = ?
+                """, (
+                    final_total_str,
+                    str(disc_v),
+                    "1" if apply_vat else "0",
+                    new_pay_db,
+                    new_method,
+                    stage_to_db,
+                    pay_hist,
+                    bill_id,
+                ))
+                conn.commit()
+                st.session_state.current_ticket_id = bill_id
+                st.session_state.flash_notice = f"✅ تم حفظ الفاتورة `{bill_id}` ({new_pay_lbl})."
+                st.rerun()
+
+            b_act1, b_act2 = st.columns(2)
+            with b_act1:
+                if st.button(t["print_btn"], key="bill_show_card"):
+                    st.session_state.show_invoice_panel = True
+                    st.rerun()
+            with b_act2:
+                if st.session_state.show_invoice_panel and st.button(t["hide_print_btn"], key="bill_hide_card"):
+                    st.session_state.show_invoice_panel = False
+                    st.rerun()
+
+        if st.session_state.show_invoice_panel:
+            render_unified_document_card(
+                brow.to_dict(),
+                move_stage_lbl,
+                is_rtl=(st.session_state.lang == "ar"),
+                mode="billing",
+                pay_label=new_pay_lbl,
+                method_label=new_method,
+                final_amount=final_total_str,
+                is_paid=(new_pay_db == "Paid"),
+                subtotal_str=format_sar(sub_v),
+                discount_str=format_sar(disc_v),
+                vat_str=format_sar(vat_v),
+            )
+
+# ==========================================
+# 3. المدير / Manager
+# ==========================================
+with tab_mgr:
+    st.subheader(t["mgr_title"])
+
+    if not st.session_state.manager_unlocked:
+        st.warning(t["mgr_warn"])
+        entered_pin = st.text_input(t["pin_lbl"], type="password", placeholder=t["pin_ph"], key="mgr_pin_input")
+        if st.button(t["unlock_btn"], type="primary", key="mgr_unlock_btn"):
+            if entered_pin.strip() == MANAGER_PIN:
+                st.session_state.manager_unlocked = True
+                st.success(t["pin_ok"])
+                st.rerun()
+            else:
+                st.error(t["pin_err"])
+    else:
+        if st.button(t["lock_btn"], key="mgr_lock_btn"):
+            st.session_state.manager_unlocked = False
+            st.rerun()
+
+        st.markdown("---")
+        st.caption(t["mgr_caption"])
+
+        if df_all.empty:
+            st.info(t["no_tickets"])
+            if st.button(t["load_demo"], type="primary", key="mgr_empty_demo"):
+                load_demo_data()
+                st.rerun()
+        else:
+            total_rev_all = sum(parse_sar_amount(x) for x in df_all["cost_est"])
+            collected_rev_all = sum(
+                parse_sar_amount(r["cost_est"]) for _, r in df_all.iterrows() if r.get("pay_code") == "Paid"
+            )
+
+            m1, m2 = st.columns(2)
+            m1.metric(t["m_total"], len(df_all))
+            m2.metric(t["m_urgent"], len(df_all[df_all["priority"].isin(["Urgent", "عاجلة"])]))
+
+            m3, m4 = st.columns(2)
+            m3.metric(t["m_total_rev"], format_sar(total_rev_all))
+            m4.metric(t["m_collected_rev"], format_sar(collected_rev_all))
+
+            repeated_sn = df_all["device_sn"].value_counts()
+            repeated_sn = repeated_sn[repeated_sn > 1]
+            if not repeated_sn.empty:
+                items_txt = ", ".join([f"{sn} ({cnt} {t['rep_times']})" for sn, cnt in repeated_sn.items()])
+                st.warning(t["rep_sn"] + items_txt)
+
+            c_ch1, c_ch2 = st.columns(2)
+            with c_ch1:
+                st.markdown(t["chart_stage"])
+                st.bar_chart(df_all["stage_disp"].value_counts(), color="#4f46e5")
+            with c_ch2:
+                st.markdown(t["chart_tech"])
+                st.bar_chart(df_all["technician_name"].value_counts(), color="#7c3aed")
+
+            st.markdown("---")
+            st.markdown(t["mgr_all_inv_sec"])
+            with st.container(border=True):
+                ac_b1, ac_b2, ac_b3 = st.columns(3)
+                with ac_b1:
+                    if st.button(t["mgr_all_inv_show"], type="primary", key="mgr_show_all_inv_btn"):
+                        st.session_state.show_mgr_all_invoice = True
+                        st.rerun()
+                with ac_b2:
+                    if st.session_state.show_mgr_all_invoice and st.button(t["mgr_all_inv_hide"], key="mgr_hide_all_inv_btn"):
+                        st.session_state.show_mgr_all_invoice = False
+                        st.rerun()
+                with ac_b3:
+                    csv_export = df_all.drop(
+                        columns=["stage_code", "pay_code", "stage_disp", "pay_disp"], errors="ignore"
+                    ).to_csv(index=False).encode("utf-8-sig")
+                    st.download_button(
+                        label=t["mgr_export_csv"],
+                        data=csv_export,
+                        file_name=f"helpdesk_tickets_{datetime.now().strftime('%Y%m%d')}.csv",
+                        mime="text/csv",
+                        use_container_width=True,
+                        key="mgr_csv_dl",
+                    )
+
+                if st.session_state.show_mgr_all_invoice:
+                    render_all_customers_single_invoice(df_all, is_rtl=(st.session_state.lang == "ar"))
+
+            st.markdown("---")
+            st.markdown(t["mgr_edit_sec"])
+
+            mgr_all_ids = df_all["ticket_id"].tolist()
+            mgr_def_idx = 0
+            if st.session_state.current_ticket_id in mgr_all_ids:
+                mgr_def_idx = mgr_all_ids.index(st.session_state.current_ticket_id)
+
+            def fmt_mgr_ticket(tid):
+                r = df_all[df_all["ticket_id"] == tid].iloc[0]
+                return f"{r['customer_name']} | {r['ticket_id']} — {r['stage_disp']} ({r['pay_disp']})"
+
+            with st.container(border=True):
+                edit_tid = st.selectbox(
+                    t["mgr_pick_edit"],
+                    mgr_all_ids,
+                    index=mgr_def_idx,
+                    format_func=fmt_mgr_ticket,
+                    key="mgr_edit_selector",
+                )
+
+                if st.session_state.mgr_last_picked_tid != edit_tid:
+                    st.session_state.mgr_last_picked_tid = edit_tid
+                    st.session_state.current_ticket_id = edit_tid
+                    st.session_state.show_mgr_card = False
+
+                erow = df_all[df_all["ticket_id"] == edit_tid].iloc[0].to_dict()
+                ek = edit_tid
+
+                ec1, ec2 = st.columns(2)
+                with ec1:
+                    ed_cust = st.text_input(t["cust_name"], value=str(erow.get("customer_name") or ""), key=f"ed_cust_{ek}")
+                    ed_phone = st.text_input(t["mobile"], value=str(erow.get("customer_phone") or ""), key=f"ed_phone_{ek}")
+                    ed_sn = st.text_input(t["sn"], value=str(erow.get("device_sn") or ""), key=f"ed_sn_{ek}")
+                with ec2:
+                    ed_staff = st.text_input(t["rec_staff"], value=str(erow.get("reception_staff") or ""), key=f"ed_staff_{ek}")
+                    ed_tech = st.text_input(t["tech_lbl"], value=str(erow.get("technician_name") or "فهد المطيري"), key=f"ed_tech_{ek}")
+                    ed_prio = st.text_input(t["priority"], value=str(erow.get("priority") or "متوسطة"), key=f"ed_prio_{ek}")
+
+                ec3, ec4, ec5 = st.columns(3)
+                with ec3:
+                    stage_idx_now = {"Reception": 0, "Maintenance": 1, "Billing": 2}.get(erow.get("stage_code", "Reception"), 0)
+                    ed_stage_lbl = st.selectbox(t["mgr_stage_lbl"], t["stage_opts"], index=stage_idx_now, key=f"ed_stage_{ek}")
+                    ed_stage_db = {
+                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
+                        "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing"
+                    }[ed_stage_lbl]
+                with ec4:
+                    ed_cost = st.text_input(t["mgr_cost_lbl"], value=str(erow.get("cost_est") or "0 SAR"), key=f"ed_cost_{ek}")
+                with ec5:
+                    pay_idx_now = 1 if erow.get("pay_code") == "Paid" else 0
+                    ed_pay_lbl = st.selectbox(t["pay_status"], t["pay_opts"], index=pay_idx_now, key=f"ed_pay_{ek}")
+                    ed_pay_db = "Paid" if ed_pay_lbl == t["pay_opts"][1] else "Unpaid"
+
+                ed_specs = st.text_input(t["mgr_specs_lbl"], value=str(erow.get("device_specs") or ""), key=f"ed_specs_{ek}")
+                ed_issue = st.text_input(t["init_note"], value=str(erow.get("customer_issue") or ""), key=f"ed_issue_{ek}")
+                ed_rep = st.text_input(t["mgr_rep_lbl"], value=str(erow.get("repaired_text") or ""), key=f"ed_rep_{ek}")
+                ed_dec = st.text_input(t["mgr_decision_lbl"], value=str(erow.get("decision") or ""), key=f"ed_dec_{ek}")
+                ed_notes = st.text_area(t["mgr_notes_lbl"], value=str(erow.get("tech_notes") or ""), key=f"ed_notes_{ek}")
+
+                if st.button(t["mgr_save_edit_btn"], type="primary", key=f"mgr_save_edit_submit_{ek}"):
+                    mgr_hist = append_history(
+                        erow.get("status_history", "[]"),
+                        t["depts"][3],
+                        f"تعديل إداري -> القسم: {ed_stage_lbl} | الفني: {ed_tech.strip()} | الدفع: {ed_pay_lbl}"
+                    )
+                    cursor.execute("""
+                        UPDATE tickets
+                        SET customer_name = ?, reception_staff = ?, customer_phone = ?,
+                            device_sn = ?, device_specs = ?, customer_issue = ?,
+                            repaired_text = ?, priority = ?, decision = ?, stage = ?,
+                            payment_status = ?, technician_name = ?, cost_est = ?,
+                            tech_notes = ?, status_history = ?
+                        WHERE ticket_id = ?
+                    """, (
+                        ed_cust.strip(),
+                        ed_staff.strip(),
+                        ed_phone.strip(),
+                        ed_sn.strip(),
+                        ed_specs.strip(),
+                        ed_issue.strip(),
+                        ed_rep.strip(),
+                        ed_prio.strip(),
+                        ed_dec.strip(),
+                        ed_stage_db,
+                        ed_pay_db,
+                        ed_tech.strip(),
+                        ed_cost.strip(),
+                        ed_notes.strip(),
+                        mgr_hist,
+                        edit_tid,
+                    ))
+                    conn.commit()
+                    st.session_state.flash_notice = t["mgr_saved_edit_msg"].format(tid=edit_tid, stage=ed_stage_lbl)
+                    st.rerun()
+
+                mgr_card_mode_lbl = st.selectbox(t["mgr_preview_type"], t["mgr_preview_opts"], key=f"mgr_card_mode_{ek}")
+                is_bill_preview = (mgr_card_mode_lbl == t["mgr_preview_opts"][0])
+
+                preview_row = dict(erow)
+                preview_row["customer_name"] = ed_cust.strip()
+                preview_row["customer_phone"] = ed_phone.strip()
+                preview_row["reception_staff"] = ed_staff.strip()
+                preview_row["technician_name"] = ed_tech.strip()
+                preview_row["device_sn"] = ed_sn.strip()
+                preview_row["device_specs"] = ed_specs.strip()
+                preview_row["customer_issue"] = ed_issue.strip()
+                preview_row["repaired_text"] = ed_rep.strip()
+                preview_row["priority"] = ed_prio.strip()
+
+                mc1, mc2 = st.columns(2)
+                with mc1:
+                    if st.button(t["mgr_show_card_btn"], key=f"mgr_show_single_card_btn_{ek}"):
+                        st.session_state.show_mgr_card = True
+                        st.rerun()
+                with mc2:
+                    if st.session_state.show_mgr_card and st.button(t["mgr_hide_card_btn"], key=f"mgr_hide_single_card_btn_{ek}"):
+                        st.session_state.show_mgr_card = False
+                        st.rerun()
+
+                if st.session_state.show_mgr_card:
+                    render_unified_document_card(
+                        preview_row,
+                        ed_stage_lbl,
+                        is_rtl=(st.session_state.lang == "ar"),
+                        mode="billing" if is_bill_preview else "tracking",
+                        pay_label=ed_pay_lbl,
+                        method_label=str(erow.get("payment_method") or "-"),
+                        final_amount=ed_cost.strip(),
+                        is_paid=(ed_pay_db == "Paid"),
+                    )
+
+            st.markdown("---")
+            st.markdown(t["mgr_add_sec"])
+            with st.container(border=True):
+                ac1, ac2 = st.columns(2)
+                with ac1:
+                    add_cust = st.text_input(t["cust_name"], "عميل جديد", key="add_cust")
+                    add_phone = st.text_input(t["mobile"], "0500000000", key="add_phone")
+                    add_sn = st.text_input(t["sn"], "SN-900100", key="add_sn")
+                with ac2:
+                    add_staff = st.text_input(t["rec_staff"], "سالم الدوسري", key="add_staff")
+                    add_stage_lbl = st.selectbox(t["mgr_target_stage"], t["stage_opts"], index=1, key="add_stage")
+                    add_cost = st.text_input(t["mgr_cost_lbl"], "150 SAR", key="add_cost")
+
+                lang_brands_map = DEVICE_BRANDS[st.session_state.lang]
+                add_dtype = st.selectbox(t["dev_type"], list(lang_brands_map.keys()), key="add_dtype")
+                add_brand = st.selectbox(t["brand"], lang_brands_map[add_dtype], key="add_brand")
+                add_specs = st.text_input(t["mgr_specs_lbl"], "128 GB | Android | 2 yrs", key="add_specs")
+                add_issue = st.text_input(t["init_note"], "وصف المشكلة من العميل", key="add_issue")
+                add_dec = st.text_input(t["mgr_decision_lbl"], "إصلاح عطل / استبدال قطعة", key="add_dec")
+
+                if st.button(t["mgr_create_btn"], key="mgr_create_submit"):
+                    new_mgr_tid = generate_unique_ticket_id()
+                    add_stage_db = {
+                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
+                        "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing"
+                    }[add_stage_lbl]
+                    new_hist = append_history("[]", t["depts"][3], f"إنشاء تذكرة من لوحة المدير في قسم {add_stage_lbl}")
+                    cursor.execute("""
+                        INSERT INTO tickets (
+                            ticket_id, customer_name, reception_staff, customer_phone, device_sn,
+                            device_type, brand, device_specs, customer_issue, repaired_text,
+                            tech_notes, priority, decision, stage, payment_status, payment_method,
+                            ticket_date, technician_name, cost_est, status_history,
+                            expected_delivery, discount_val, vat_included, qa_checks
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, (
+                        new_mgr_tid,
+                        add_cust.strip(),
+                        add_staff.strip(),
+                        add_phone.strip(),
+                        add_sn.strip(),
+                        add_dtype,
+                        add_brand,
+                        add_specs.strip(),
+                        add_issue.strip(),
+                        t["repaired_empty_msg"],
+                        "Created from Manager dashboard.",
+                        "متوسطة",
+                        add_dec.strip(),
+                        add_stage_db,
+                        "Unpaid",
+                        "لم يُحدد بعد",
+                        str(datetime.now().date()),
+                        "فهد المطيري",
+                        add_cost.strip(),
+                        new_hist,
+                        str((datetime.now() + timedelta(days=2)).date()),
+                        "0",
+                        "1",
+                        "[]",
+                    ))
+                    conn.commit()
+                    st.session_state.current_ticket_id = new_mgr_tid
+                    st.session_state.mgr_last_picked_tid = new_mgr_tid
+                    st.session_state.flash_notice = t["mgr_created_msg"].format(tid=new_mgr_tid, stage=add_stage_lbl)
+                    st.rerun()
+
+            st.markdown("---")
+            search_q = st.text_input(t["search_lbl"], key="mgr_search_q")
+            f1, f2 = st.columns(2)
+            mgr_stage = f1.selectbox(t["filt_dept"], [t["all_opt"]] + sorted(df_all["stage_disp"].unique().tolist()), key="mgr_filt_stg")
+            mgr_pay = f2.selectbox(t["filt_pay"], [t["all_opt"]] + sorted(df_all["pay_disp"].unique().tolist()), key="mgr_filt_pay")
+
+            mgr_df = df_all.copy()
+            if search_q:
+                mask = (
+                    mgr_df["ticket_id"].str.contains(search_q, case=False, na=False)
+                    | mgr_df["customer_name"].str.contains(search_q, case=False, na=False)
+                    | mgr_df["reception_staff"].str.contains(search_q, case=False, na=False)
+                    | mgr_df["customer_phone"].str.contains(search_q, case=False, na=False)
+                    | mgr_df["device_sn"].str.contains(search_q, case=False, na=False)
+                )
+                mgr_df = mgr_df[mask]
+            if mgr_stage != t["all_opt"]:
+                mgr_df = mgr_df[mgr_df["stage_disp"] == mgr_stage]
+            if mgr_pay != t["all_opt"]:
+                mgr_df = mgr_df[mgr_df["pay_disp"] == mgr_pay]
+
+            st.dataframe(
+                mgr_df.drop(columns=["stage_code", "pay_code", "stage_disp", "pay_disp"], errors="ignore"),
+                use_container_width=True,
+            )
+
+            mgr_labels = [f"{r['ticket_id']} | {r['customer_name']} ({r['device_type']})" for _, r in df_all.iterrows()]
+            del_choice = st.selectbox(t["pick_del"], mgr_labels, key="mgr_del_sel")
+            del_id = del_choice.split(" | ")[0].strip()
+
+            if st.button(t["del_btn"], key="mgr_del_btn"):
+                cursor.execute("DELETE FROM tickets WHERE ticket_id = ?", (del_id,))
+                conn.commit()
+                st.session_state.flash_notice = t["del_msg"].format(tid=del_id)
+                st.rerun()
+
+            if st.button(t["add_demo"], key="mgr_add_demo_btn"):
+                load_demo_data()
+                st.rerun()
+
+            if st.button(t["clear_all"], key="mgr_clear_all_btn"):
+                cursor.execute("DELETE FROM tickets")
+                conn.commit()
+                st.rerun()
+
+# ==========================================
+# 4. نبذة عن الموقع / About
+# ==========================================
+with tab_about:
+    st.subheader(t["about_title"])
+    st.write(t["about_desc"])
+
+    with st.container(border=True):
+        st.markdown(t["mgr_creds_title"])
+        st.write(t["mgr_pin_line"].format(pin=MANAGER_PIN))
+        st.caption(t["mgr_pin_hint"])
+
+    with st.container(border=True):
+        st.markdown(t["feats_title"])
+        for item in t["feats"]:
+            st.markdown(item)
