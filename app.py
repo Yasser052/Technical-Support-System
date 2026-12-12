@@ -9,6 +9,13 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+st.set_page_config(
+    page_title="نظام إدارة مركز الصيانة والدعم الفني",
+    page_icon="🏢",
+    layout="centered",
+    initial_sidebar_state="collapsed",
+)
+
 MANAGER_PIN = "MGR-2026"
 
 TECH_OPTIONS = [
@@ -148,6 +155,18 @@ def build_whatsapp_url(phone_str, message_text):
     if digits:
         return f"https://wa.me/{digits}?text={encoded}"
     return f"https://wa.me/?text={encoded}"
+
+
+def render_whatsapp_button(label_txt, wa_url):
+    if hasattr(st, "link_button"):
+        st.link_button(label_txt, wa_url, use_container_width=True)
+    else:
+        st.markdown(
+            f'<a href="{html.escape(wa_url)}" target="_blank" style="display:block;text-align:center;'
+            f'background:#25D366;color:#ffffff;padding:10px 16px;border-radius:10px;font-weight:700;'
+            f'text-decoration:none;">{html.escape(label_txt)}</a>',
+            unsafe_allow_html=True,
+        )
 
 
 def get_delivery_state(exp_date_str, pay_code="Unpaid"):
@@ -479,7 +498,6 @@ def load_demo_data():
 
 TEXTS = {
     "ar": {
-        "page_title": "نظام إدارة مركز الصيانة والدعم الفني",
         "dir": "rtl",
         "align": "right",
         "banner_badge": "نظام إدارة العمليات والفوترة الضريبية • الإصدار الذكي",
@@ -565,7 +583,6 @@ TEXTS = {
         ),
         "overdue_badge": "⏰ متأخرة عن موعد التسليم ({exp})",
         "due_today_badge": "📅 موعد التسليم اليوم ({exp})",
-        "ontime_badge": "✅ ضمن الجدول الزمني ({exp})",
         "maint_title": "🔧 قسم الصيانة — التشخيص الفني وتفصيل التكلفة وفحص الجودة",
         "maint_caption": "مراجعة بيانات الاستلام، توثيق الإصلاح، وتحديد تكلفة القطع وأجور اليد.",
         "no_maint_tickets": "📭 لا توجد تذاكر مخصصة لقسم الصيانة حالياً. انتقل إلى تبويبة «🛎️ الاستقبال» لتسجيل تذكرة جديدة.",
@@ -698,7 +715,6 @@ TEXTS = {
         ],
     },
     "en": {
-        "page_title": "IT Helpdesk & Maintenance System",
         "dir": "ltr",
         "align": "left",
         "banner_badge": "Unified Operations & Tax Billing • Enterprise Edition",
@@ -784,7 +800,6 @@ TEXTS = {
         ),
         "overdue_badge": "⏰ Overdue Delivery ({exp})",
         "due_today_badge": "📅 Due Today ({exp})",
-        "ontime_badge": "✅ On Schedule ({exp})",
         "maint_title": "🔧 Maintenance — Technical Diagnosis, Cost Breakdown & QA",
         "maint_caption": "Review intake details, document repair work, and itemize parts vs. labor cost.",
         "no_maint_tickets": "📭 No tickets assigned to Maintenance right now. Switch to «🛎️ Reception» tab to create one.",
@@ -947,13 +962,6 @@ if "show_mgr_all_invoice" not in st.session_state:
 
 if "flash_notice" not in st.session_state:
     st.session_state.flash_notice = ""
-
-st.set_page_config(
-    page_title=TEXTS[st.session_state.lang]["page_title"],
-    page_icon="🏢",
-    layout="centered",
-    initial_sidebar_state="collapsed",
-)
 
 _, lang_col1, lang_col2 = st.columns([4, 1.3, 1.3])
 with lang_col1:
@@ -1462,7 +1470,7 @@ with tab_rec:
                     exp=r_row.get("expected_delivery") or "-",
                 )
                 st.code(wa_rec_msg, language=None)
-                st.link_button(t["wa_open_btn"], build_whatsapp_url(r_row.get("customer_phone"), wa_rec_msg), use_container_width=True)
+                render_whatsapp_button(t["wa_open_btn"], build_whatsapp_url(r_row.get("customer_phone"), wa_rec_msg))
 
             with st.container(border=True):
                 st.markdown(f"**{t['timeline_title']}**")
@@ -1788,7 +1796,7 @@ with tab_bill:
                 pay=new_pay_lbl,
             )
             st.code(wa_bill_msg, language=None)
-            st.link_button(t["wa_open_btn"], build_whatsapp_url(brow.get("customer_phone"), wa_bill_msg), use_container_width=True)
+            render_whatsapp_button(t["wa_open_btn"], build_whatsapp_url(brow.get("customer_phone"), wa_bill_msg))
 
         if st.session_state.show_invoice_panel:
             render_unified_document_card(
@@ -1885,7 +1893,7 @@ with tab_mgr:
                         st.rerun()
                 with ac_b3:
                     csv_export = df_all.drop(
-                        columns=["stage_code", "pay_code", "stage_disp", "pay_disp", "del_state", "priority", "accessories", "device_passcode"],
+                        columns=["stage_code", "pay_code", "stage_disp", "pay_disp", "del_state", "priority"],
                         errors="ignore",
                     ).to_csv(index=False).encode("utf-8-sig")
                     st.download_button(
@@ -2122,7 +2130,7 @@ with tab_mgr:
 
             st.dataframe(
                 mgr_df.drop(
-                    columns=["stage_code", "pay_code", "stage_disp", "pay_disp", "del_state", "priority", "accessories", "device_passcode"],
+                    columns=["stage_code", "pay_code", "stage_disp", "pay_disp", "del_state", "priority"],
                     errors="ignore",
                 ),
                 use_container_width=True,
