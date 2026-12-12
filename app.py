@@ -42,87 +42,127 @@ TECH_OPTIONS_BY_LANG = {
     ],
 }
 
-VALUE_TRANSLATIONS = {
-    "ar_to_en": {
-        "جوال (Smartphone)": "Smartphone",
-        "آيباد / جهاز لوحي (iPad / Tablet)": "iPad / Tablet",
-        "لابتوب (Laptop)": "Laptop",
-        "كمبيوتر مكتبي (Desktop PC)": "Desktop PC",
-        "نقدي (Cash)": "Cash",
-        "مدى (Mada)": "Mada",
-        "بطاقة ائتمان / Apple Pay": "Credit Card / Apple Pay",
-        "تحويل بنكي": "Bank Transfer",
-        "لم يُحدد بعد": "Not specified yet",
-        "لم يُسجل بعد": "Not logged yet",
-        "لم يُسجل عمل الفني بعد": "No technician work logged yet",
-        "إصلاح عطل / استبدال قطعة": "Part Replacement / Repair",
-        "صيانة برمجية ونظام": "OS & Software Fix",
-        "صيانة وقائية وتنظيف": "Preventive Maintenance & Cleaning",
-        "توصية باستبدال الجهاز": "Device Replacement Recommended",
-        "فهد المطيري": "Fahad Al-Mutairi",
-        "خالد الشمري": "Khaled Al-Shammari",
-        "عبدالله الحربي": "Abdullah Al-Harbi",
-        "مشاري العتيبي": "Mishari Al-Otaibi",
-        "سالم الدوسري": "Salem Al-Dosari",
-        "ريما القحطاني": "Reema Al-Qahtani",
-        "عمر الزهراني": "Omar Al-Zahrani",
-        "لينا الشهري": "Lina Al-Shehri",
-        "فحص الشحن والبطارية": "Charging & Battery Test",
-        "اختبار الشاشة واللمس": "Display & Touch Test",
-        "اختبار الكاميرا والصوت": "Camera & Audio Test",
-        "اختبار الشبكة والواي فاي": "Cellular & Wi-Fi Test",
-        "تنظيف الجهاز وإزالة البصمات": "Device Cleaning & Sanitization",
-        "HDD تقليدي": "HDD",
-    },
-    "en_to_ar": {
-        "Smartphone": "جوال (Smartphone)",
-        "iPad / Tablet": "آيباد / جهاز لوحي (iPad / Tablet)",
-        "Laptop": "لابتوب (Laptop)",
-        "Desktop PC": "كمبيوتر مكتبي (Desktop PC)",
-        "Cash": "نقدي (Cash)",
-        "Mada": "مدى (Mada)",
-        "Credit Card / Apple Pay": "بطاقة ائتمان / Apple Pay",
-        "Bank Transfer": "تحويل بنكي",
-        "Not specified yet": "لم يُحدد بعد",
-        "Not logged yet": "لم يُسجل بعد",
-        "No technician work logged yet": "لم يُسجل عمل الفني بعد",
-        "Part Replacement / Repair": "إصلاح عطل / استبدال قطعة",
-        "OS & Software Fix": "صيانة برمجية ونظام",
-        "Preventive Maintenance & Cleaning": "صيانة وقائية وتنظيف",
-        "Device Replacement Recommended": "توصية باستبدال الجهاز",
-        "Fahad Al-Mutairi": "فهد المطيري",
-        "Khaled Al-Shammari": "خالد الشمري",
-        "Abdullah Al-Harbi": "عبدالله الحربي",
-        "Mishari Al-Otaibi": "مشاري العتيبي",
-        "Salem Al-Dosari": "سالم الدوسري",
-        "Reema Al-Qahtani": "ريما القحطاني",
-        "Omar Al-Zahrani": "عمر الزهراني",
-        "Lina Al-Shehri": "لينا الشهري",
-        "Charging & Battery Test": "فحص الشحن والبطارية",
-        "Display & Touch Test": "اختبار الشاشة واللمس",
-        "Camera & Audio Test": "اختبار الكاميرا والصوت",
-        "Cellular & Wi-Fi Test": "اختبار الشبكة والواي فاي",
-        "Device Cleaning & Sanitization": "تنظيف الجهاز وإزالة البصمات",
-        "HDD": "HDD تقليدي",
-    },
+AR_TO_EN_MAP = {
+    "جوال (Smartphone)": "Smartphone",
+    "آيباد / جهاز لوحي (iPad / Tablet)": "iPad / Tablet",
+    "لابتوب (Laptop)": "Laptop",
+    "كمبيوتر مكتبي (Desktop PC)": "Desktop PC",
+    "تجميع خاص (Custom PC)": "Custom PC",
+    "أخرى": "Other",
+    "HDD تقليدي": "HDD",
+    "نقدي (Cash)": "Cash",
+    "مدى (Mada)": "Mada",
+    "بطاقة ائتمان / Apple Pay": "Credit Card / Apple Pay",
+    "تحويل بنكي": "Bank Transfer",
+    "لم يُحدد بعد": "Not specified yet",
+    "لم يُسجل عمل الفني بعد": "No technician work logged yet",
+    "لم يُسجل بعد": "Not logged yet",
+    "قيد الانتظار": "Pending",
+    "إصلاح عطل / استبدال قطعة": "Part Replacement / Repair",
+    "صيانة برمجية ونظام": "OS & Software Fix",
+    "صيانة وقائية وتنظيف": "Preventive Maintenance & Cleaning",
+    "توصية باستبدال الجهاز": "Device Replacement Recommended",
+    "فهد المطيري": "Fahad Al-Mutairi",
+    "خالد الشمري": "Khaled Al-Shammari",
+    "عبدالله الحربي": "Abdullah Al-Harbi",
+    "مشاري العتيبي": "Mishari Al-Otaibi",
+    "سالم الدوسري": "Salem Al-Dosari",
+    "ريما القحطاني": "Reema Al-Qahtani",
+    "عمر الزهراني": "Omar Al-Zahrani",
+    "لينا الشهري": "Lina Al-Shehri",
+    "عميل جديد": "New Customer",
+    "فحص الشحن والبطارية": "Charging & Battery Test",
+    "اختبار الشاشة واللمس": "Display & Touch Test",
+    "اختبار الكاميرا والصوت": "Camera & Audio Test",
+    "اختبار الشبكة والواي فاي": "Cellular & Wi-Fi Test",
+    "تنظيف الجهاز وإزالة البصمات": "Device Cleaning & Sanitization",
+    "كسر في الشاشة / اللمس": "Cracked Screen / Touch Issue",
+    "ضعف أو تلف البطارية": "Weak / Faulty Battery",
+    "عطل في منفذ الشحن": "Charging Port Issue",
+    "بطء النظام / فورمات وبرمجة": "OS Slow / Software Format",
+    "ارتفاع الحرارة وتنظيف داخلي": "Overheating & Internal Cleaning",
+    "الجهاز لا يعمل نهائياً": "Device Not Powering On",
+    "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني.": "Registered at reception pending technical inspection.",
+    "وصف المشكلة من العميل": "Reported device issue",
+    "تم الإنشاء من لوحة المدير.": "Created from Manager dashboard.",
+    "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.": "Battery drains within two hours and shuts down unexpectedly at 25%.",
+    "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.": "Replaced degraded battery with an OEM unit and calibrated charging cycle.",
+    "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.": "Tested after repair; charging efficiency verified at 100%.",
+    "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.": "Wi-Fi disconnects frequently and applications launch slowly.",
+    "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.": "Inspecting wireless adapter and updating system drivers.",
+    "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.": "Clicking noise from inside chassis and fails to boot into OS.",
+    "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD.": "Mechanical hard drive has bad sectors; SSD upgrade recommended.",
+    "[فحص الجودة:": "[QA:",
+    "الاستقبال": "Reception",
+    "الصيانة": "Maintenance",
+    "الحساب": "Billing",
+    "المدير": "Manager",
+    "غير مدفوع": "Unpaid",
+    "مدفوع": "Paid",
 }
+
+EN_TO_AR_MAP = {v: k for k, v in AR_TO_EN_MAP.items()}
+SORTED_AR_TO_EN = sorted(AR_TO_EN_MAP.items(), key=lambda x: len(x[0]), reverse=True)
+SORTED_EN_TO_AR = sorted(EN_TO_AR_MAP.items(), key=lambda x: len(x[0]), reverse=True)
 
 
 def tr_val(val, lang):
     if val is None:
         return "-"
     s = str(val)
-    mapping = VALUE_TRANSLATIONS["ar_to_en"] if lang == "en" else VALUE_TRANSLATIONS["en_to_ar"]
-    if s in mapping:
-        return mapping[s]
+    if not s.strip():
+        return s
+    direct_map = AR_TO_EN_MAP if lang == "en" else EN_TO_AR_MAP
+    if s in direct_map:
+        return direct_map[s]
     out = s
-    for k, v in mapping.items():
+    pairs = SORTED_AR_TO_EN if lang == "en" else SORTED_EN_TO_AR
+    for k, v in pairs:
         if k in out:
             out = out.replace(k, v)
     if lang == "en":
-        out = re.sub(r"\b(\d+)\s*(سنوات|سنة)\b", r"\1 yrs", out)
+        out = re.sub(r"(\d+)\s*(سنوات|سنة)", r"\1 yrs", out)
+        out = re.sub(r"([\d.,]+)\s*ر\.س", r"\1 SAR", out)
     else:
-        out = re.sub(r"\b(\d+)\s*yrs\b", r"\1 سنوات", out)
+        out = re.sub(r"\b(\d+)\s*yrs?\b", r"\1 سنوات", out)
+        out = re.sub(r"([\d.,]+)\s*SAR\b", r"\1 ر.س", out)
+    return out
+
+
+def tr_history_item(item, lang):
+    out = tr_val(item, lang)
+    if lang == "en":
+        out = out.replace("تم تسجيل الجهاز وإصدار إيصال متابعة.", "Device checked in and tracking receipt issued.")
+        out = out.replace("تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة.", "Battery replaced, repair documented, and QA checklist passed.")
+        out = out.replace("تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية.", "Payment confirmed via Mada and final tax invoice issued.")
+        out = out.replace("الجهاز قيد الفحص الفني.", "Device under technical diagnosis.")
+        out = out.replace("تم تحويل التذكرة إلى قسم الصيانة للفحص.", "Ticket routed to Maintenance for inspection.")
+        out = out.replace("تم فتح التذكرة وإصدار إيصال متابعة ->", "Ticket opened & tracking receipt issued ->")
+        out = out.replace("(الفني:", "(Technician:")
+        out = out.replace("الفني (", "Technician (")
+        out = out.replace("| التكلفة:", "| Cost:")
+        out = out.replace("حالة الدفع:", "Payment:")
+        out = out.replace("— الإجمالي شامل الضريبة:", "— Grand Total incl. VAT:")
+        out = out.replace("تعديل إداري -> القسم:", "Admin update -> Stage:")
+        out = out.replace("| الفني:", "| Tech:")
+        out = out.replace("| الدفع:", "| Payment:")
+        out = out.replace("إنشاء تذكرة من لوحة المدير في قسم", "Created from Manager dashboard in")
+    else:
+        out = out.replace("Device checked in and tracking receipt issued.", "تم تسجيل الجهاز وإصدار إيصال متابعة.")
+        out = out.replace("Battery replaced, repair documented, and QA checklist passed.", "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة.")
+        out = out.replace("Payment confirmed via Mada and final tax invoice issued.", "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية.")
+        out = out.replace("Device under technical diagnosis.", "الجهاز قيد الفحص الفني.")
+        out = out.replace("Ticket routed to Maintenance for inspection.", "تم تحويل التذكرة إلى قسم الصيانة للفحص.")
+        out = out.replace("Ticket opened & tracking receipt issued ->", "تم فتح التذكرة وإصدار إيصال متابعة ->")
+        out = out.replace("(Technician:", "(الفني:")
+        out = out.replace("Technician (", "الفني (")
+        out = out.replace("| Cost:", "| التكلفة:")
+        out = out.replace("Payment:", "حالة الدفع:")
+        out = out.replace("— Grand Total incl. VAT:", "— الإجمالي شامل الضريبة:")
+        out = out.replace("Admin update -> Stage:", "تعديل إداري -> القسم:")
+        out = out.replace("| Tech:", "| الفني:")
+        out = out.replace("| Payment:", "| الدفع:")
+        out = out.replace("Created from Manager dashboard in", "إنشاء تذكرة من لوحة المدير في قسم")
     return out
 
 
@@ -189,8 +229,18 @@ def parse_sar_amount(val_str):
         return 0.0
 
 
-def format_sar(num):
-    return f"{num:,.2f} SAR" if num % 1 != 0 else f"{int(num):,} SAR"
+def format_sar(num, lang=None):
+    active_lang = lang or st.session_state.get("lang", "ar")
+    unit = "ر.س" if active_lang == "ar" else "SAR"
+    return f"{num:,.2f} {unit}" if num % 1 != 0 else f"{int(num):,} {unit}"
+
+
+def format_currency_str(val_str, lang=None):
+    active_lang = lang or st.session_state.get("lang", "ar")
+    if not val_str or str(val_str).strip() == "-":
+        return "-"
+    amt = parse_sar_amount(val_str)
+    return format_sar(amt, active_lang)
 
 
 def compute_billing_totals(parts_str="0", labor_str="0", discount_str="0", apply_vat=True):
@@ -308,6 +358,7 @@ def render_unified_document_card(
     lbl_customer = "العميل" if is_rtl else "Customer"
     lbl_mobile = "الجوال" if is_rtl else "Mobile"
     lbl_device = "الجهاز" if is_rtl else "Device"
+    lbl_sn = "الرقم التسلسلي / IMEI" if is_rtl else "Serial No. / IMEI"
     lbl_specs = "مواصفات الجهاز" if is_rtl else "Device Specs"
     lbl_issue = "⚠️ مشكلة الجهاز" if is_rtl else "⚠️ Reported Issue"
     lbl_print = "🖨️ طباعة" if is_rtl else "🖨️ Print"
@@ -315,11 +366,12 @@ def render_unified_document_card(
     cust_val = tr_val(row_dict.get("customer_name", "-"), lang)
     staff_val = tr_val(row_dict.get("reception_staff", "-"), lang)
     tech_val = tr_val(row_dict.get("technician_name", "-"), lang)
-    dev_val = f"{tr_val(row_dict.get('device_type', '-'), lang)} - {row_dict.get('brand', '-')}"
+    dev_val = f"{tr_val(row_dict.get('device_type', '-'), lang)} - {tr_val(row_dict.get('brand', '-'), lang)}"
     specs_val = tr_val(row_dict.get("device_specs", "-"), lang)
     issue_val = tr_val(row_dict.get("customer_issue", "-"), lang)
     rep_val = tr_val(row_dict.get("repaired_text", "-"), lang)
     meth_val = tr_val(method_label, lang)
+    final_amt_fmt = format_currency_str(final_amount, lang) if final_amount else format_sar(0, lang)
 
     if mode == "billing":
         doc_title = "فاتورة الصيانة والدفع الضريبية" if is_rtl else "Service Tax Invoice"
@@ -355,12 +407,16 @@ def render_unified_document_card(
         )
         tax_breakdown_html = ""
         if parts_str or labor_str:
+            p_disp = format_currency_str(parts_str, lang) if parts_str else format_sar(0, lang)
+            l_disp = format_currency_str(labor_str, lang) if labor_str else format_sar(0, lang)
+            d_disp = format_currency_str(discount_str, lang) if discount_str else format_sar(0, lang)
+            v_disp = format_currency_str(vat_str, lang) if vat_str else format_sar(0, lang)
             tax_breakdown_html = (
                 f'<div style="display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;color:#334155;flex-wrap:wrap;gap:6px;">'
-                f'<span>{e(lbl_parts)}: <strong>{e(parts_str or "0 SAR")}</strong></span>'
-                f'<span>{e(lbl_labor)}: <strong>{e(labor_str or "0 SAR")}</strong></span>'
-                f'<span>{e(lbl_disc)}: <strong>{e(discount_str or "0 SAR")}</strong></span>'
-                f'<span>{e(lbl_vat)}: <strong>{e(vat_str or "0 SAR")}</strong></span>'
+                f'<span>{e(lbl_parts)}: <strong>{e(p_disp)}</strong></span>'
+                f'<span>{e(lbl_labor)}: <strong>{e(l_disp)}</strong></span>'
+                f'<span>{e(lbl_disc)}: <strong>{e(d_disp)}</strong></span>'
+                f'<span>{e(lbl_vat)}: <strong>{e(v_disp)}</strong></span>'
                 f'</div>'
             )
 
@@ -373,7 +429,7 @@ def render_unified_document_card(
             f'</div>'
             f'<div style="text-align:end;background:rgba(255,255,255,0.12);padding:7px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);">'
             f'<div style="font-size:11px;color:#c7d2fe;">{e(lbl_grand)}</div>'
-            f'<div style="font-size:19px;font-weight:800;color:#ffffff;">{e(str(final_amount))}</div>'
+            f'<div style="font-size:19px;font-weight:800;color:#ffffff;">{e(final_amt_fmt)}</div>'
             f'</div>'
             f'</div>'
         )
@@ -428,7 +484,7 @@ def render_unified_document_card(
         f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">{e(lbl_mobile)}</span><strong style="color:#1e1b4b;">{e(str(row_dict.get("customer_phone", "-")))}</strong></div>'
         f'{third_cell}'
         f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">{e(lbl_device)}</span><strong style="color:#1e1b4b;">{e(dev_val)}</strong></div>'
-        f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">S/N / IMEI</span><strong style="color:#4338ca;">{e(str(row_dict.get("device_sn", "-")))}</strong></div>'
+        f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">{e(lbl_sn)}</span><strong style="color:#4338ca;">{e(str(row_dict.get("device_sn", "-")))}</strong></div>'
         f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">{e(lbl_specs)}</span><strong style="color:#1e1b4b;">{e(specs_val)}</strong></div>'
         f'</div>'
         f'<div style="margin-bottom:10px;">'
@@ -498,14 +554,14 @@ def render_all_customers_single_invoice(df_src, is_rtl):
                 f'<strong>{e(lbl_phone)}:</strong> {e(str(r.get("customer_phone", "-")))} &nbsp;|&nbsp; '
                 f'<strong>{e(lbl_staff)}:</strong> {e(tr_val(r.get("reception_staff", "-"), lang))} &nbsp;|&nbsp; '
                 f'<strong>{e(lbl_tech)}:</strong> {e(tr_val(r.get("technician_name", "-"), lang))}<br>'
-                f'<strong>{e(lbl_dev)}:</strong> {e(tr_val(r.get("device_type", "-"), lang))} - {e(str(r.get("brand", "-")))} &nbsp;|&nbsp; '
+                f'<strong>{e(lbl_dev)}:</strong> {e(tr_val(r.get("device_type", "-"), lang))} - {e(tr_val(r.get("brand", "-"), lang))} &nbsp;|&nbsp; '
                 f'<strong>S/N:</strong> {e(str(r.get("device_sn", "-")))} &nbsp;|&nbsp; '
                 f'<strong>{e(lbl_specs)}:</strong> {e(tr_val(r.get("device_specs", "-"), lang))}<br>'
                 f'<strong>{e(lbl_issue)}:</strong> {e(tr_val(r.get("customer_issue", "-"), lang))}<br>'
                 f'<strong>{e(lbl_work)}:</strong> {e(tr_val(r.get("repaired_text", "-"), lang))}<br>'
                 f'<strong>{e(lbl_pay)}:</strong> <span style="color:#065f46;font-weight:700;">{e(str(r.get("pay_disp", "-")))}</span> ({e(tr_val(r.get("payment_method", "-"), lang))}) &nbsp;|&nbsp; '
-                f'<strong>{e(lbl_parts)}:</strong> {e(format_sar(parse_sar_amount(r.get("parts_cost"))))} &nbsp;|&nbsp; '
-                f'<strong>{e(lbl_total)}:</strong> <span style="color:#4338ca;font-weight:800;">{e(str(r.get("cost_est", "-")))}</span>'
+                f'<strong>{e(lbl_parts)}:</strong> {e(format_sar(parse_sar_amount(r.get("parts_cost")), lang))} &nbsp;|&nbsp; '
+                f'<strong>{e(lbl_total)}:</strong> <span style="color:#4338ca;font-weight:800;">{e(format_currency_str(r.get("cost_est", "-"), lang))}</span>'
                 f'</div>'
                 f'</div>'
             )
@@ -528,10 +584,10 @@ def render_all_customers_single_invoice(df_src, is_rtl):
         f'</div>'
         f'{body_items}'
         f'<div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#ffffff;padding:13px 16px;border-radius:12px;margin-top:12px;font-size:12px;flex-wrap:wrap;gap:8px;">'
-        f'<span>{e(lbl_sum_billed)}: <strong>{e(format_sar(total_rev))}</strong></span>'
-        f'<span>{e(lbl_sum_coll)}: <strong style="color:#86efac;">{e(format_sar(paid_rev))}</strong></span>'
-        f'<span>{e(lbl_sum_parts)}: <strong style="color:#fca5a5;">{e(format_sar(total_parts))}</strong></span>'
-        f'<span>{e(lbl_sum_net)}: <strong style="color:#fde68a;">{e(format_sar(max(0.0, paid_rev - total_parts)))}</strong></span>'
+        f'<span>{e(lbl_sum_billed)}: <strong>{e(format_sar(total_rev, lang))}</strong></span>'
+        f'<span>{e(lbl_sum_coll)}: <strong style="color:#86efac;">{e(format_sar(paid_rev, lang))}</strong></span>'
+        f'<span>{e(lbl_sum_parts)}: <strong style="color:#fca5a5;">{e(format_sar(total_parts, lang))}</strong></span>'
+        f'<span>{e(lbl_sum_net)}: <strong style="color:#fde68a;">{e(format_sar(max(0.0, paid_rev - total_parts), lang))}</strong></span>'
         f'</div>'
         f'<div class="no-print" style="margin-top:14px;text-align:center;">'
         f'<button onclick="window.print()" style="background:linear-gradient(135deg,#4f46e5 0%,#3730a3 100%);color:#ffffff;border:none;padding:10px 26px;border-radius:10px;font-family:\'Cairo\',sans-serif;font-weight:700;cursor:pointer;font-size:13.5px;box-shadow:0 4px 12px rgba(79,70,229,0.28);">{e(lbl_print)}</button>'
@@ -654,7 +710,7 @@ def load_demo_data():
                 "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.",
                 "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.",
                 "", "إصلاح عطل / استبدال قطعة", "Billing", "Paid", "مدى (Mada)",
-                str(today_date - timedelta(days=2)), "فهد المطيري", "287.50 SAR",
+                str(today_date - timedelta(days=2)), "فهد المطيري", "287.50 ر.س",
                 append_history(
                     append_history(
                         append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
@@ -676,7 +732,7 @@ def load_demo_data():
                 "لم يُسجل بعد",
                 "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.",
                 "", "صيانة برمجية ونظام", "Maintenance", "Unpaid", "لم يُحدد بعد",
-                str(today_date - timedelta(days=1)), "خالد الشمري", "90 SAR",
+                str(today_date - timedelta(days=1)), "خالد الشمري", "90 ر.س",
                 append_history(
                     append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
                     "الصيانة",
@@ -693,7 +749,7 @@ def load_demo_data():
                 "لم يُسجل بعد",
                 "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD.",
                 "", "توصية باستبدال الجهاز", "Maintenance", "Unpaid", "لم يُحدد بعد",
-                str(today_date - timedelta(days=3)), "عبدالله الحربي", "350 SAR",
+                str(today_date - timedelta(days=3)), "عبدالله الحربي", "350 ر.س",
                 append_history(
                     append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
                     "الصيانة",
@@ -742,6 +798,8 @@ TEXTS = {
         "default_staff": "سالم الدوسري",
         "default_tech": "فهد المطيري",
         "other_tech_opt": "فني آخر (اكتب الاسم)",
+        "ms_placeholder": "اختر خياراً أو أكثر...",
+        "chart_count_col": "عدد التذاكر",
         "active_ticket_bar": "التذكرة النشطة: <span class='pill-id'>{tid}</span> &nbsp;|&nbsp; العميل: <strong>{cust}</strong> &nbsp;|&nbsp; الجهاز: <strong>{dev}</strong> &nbsp;|&nbsp; القسم: <strong>{stage}</strong> &nbsp;|&nbsp; الدفع: <strong>{pay}</strong>",
         "rec_title": "🛎️ قسم الاستقبال — تسجيل العميل ومواصفات الجهاز وإيصال المتابعة",
         "rec_caption": "توثيق سريع لبيانات العميل ومواصفات الجهاز وموعد التسليم المتوقع مع كشف تلقائي للعملاء المتكررين.",
@@ -826,6 +884,7 @@ TEXTS = {
         "repaired_ph": "مثال: تم استبدال الشاشة وتنظيف المروحة وتغيير المعجون الحراري واختبار التشغيل...",
         "repaired_empty_msg": "لم يُسجل عمل الفني بعد",
         "qa_lbl": "قائمة فحص الجودة قبل التسليم (QA Checklist):",
+        "qa_prefix": "فحص الجودة",
         "qa_opts": [
             "فحص الشحن والبطارية",
             "اختبار الشاشة واللمس",
@@ -905,7 +964,7 @@ TEXTS = {
         "mgr_add_sec": "#### ➕ إضافة تذكرة جديدة وتوجيهها لأي قسم مباشرة",
         "mgr_target_stage": "القسم المبدئي للتذكرة",
         "mgr_decision_lbl": "القرار / التشخيص",
-        "mgr_cost_lbl": "المبلغ / التكلفة",
+        "mgr_cost_lbl": "المبلغ / التكلفة (ر.س)",
         "mgr_new_cust_def": "عميل جديد",
         "mgr_new_issue_def": "وصف المشكلة من العميل",
         "mgr_new_dec_def": "إصلاح عطل / استبدال قطعة",
@@ -975,6 +1034,8 @@ TEXTS = {
         "default_staff": "Salem Al-Dosari",
         "default_tech": "Fahad Al-Mutairi",
         "other_tech_opt": "Other Technician (Type Name)",
+        "ms_placeholder": "Choose one or more options...",
+        "chart_count_col": "Tickets",
         "active_ticket_bar": "Active Ticket: <span class='pill-id'>{tid}</span> &nbsp;|&nbsp; Customer: <strong>{cust}</strong> &nbsp;|&nbsp; Device: <strong>{dev}</strong> &nbsp;|&nbsp; Stage: <strong>{stage}</strong> &nbsp;|&nbsp; Payment: <strong>{pay}</strong>",
         "rec_title": "🛎️ Reception — Intake, Specs & Tracking Receipt",
         "rec_caption": "Fast intake with device specs, expected delivery tracking, and returning customer detection.",
@@ -1059,6 +1120,7 @@ TEXTS = {
         "repaired_ph": "Example: Replaced display assembly, cleaned fan & thermal paste, and verified boot...",
         "repaired_empty_msg": "No technician work logged yet",
         "qa_lbl": "Pre-Delivery Quality Assurance (QA Checklist):",
+        "qa_prefix": "QA",
         "qa_opts": [
             "Charging & Battery Test",
             "Display & Touch Test",
@@ -1138,7 +1200,7 @@ TEXTS = {
         "mgr_add_sec": "#### ➕ Create New Ticket & Route to Any Department",
         "mgr_target_stage": "Initial Department",
         "mgr_decision_lbl": "Decision / Diagnosis",
-        "mgr_cost_lbl": "Amount / Cost",
+        "mgr_cost_lbl": "Amount / Cost (SAR)",
         "mgr_new_cust_def": "New Customer",
         "mgr_new_issue_def": "Reported device issue",
         "mgr_new_dec_def": "Part Replacement / Repair",
@@ -1479,7 +1541,7 @@ if st.session_state.current_ticket_id and not df_all.empty:
                 {t["active_ticket_bar"].format(
                     tid=html.escape(str(cur_row.get("ticket_id", "-"))),
                     cust=html.escape(tr_val(cur_row.get("customer_name", "-"), cur_lang)),
-                    dev=html.escape(f"{tr_val(cur_row.get('device_type', '-'), cur_lang)} - {cur_row.get('brand', '-')}"),
+                    dev=html.escape(f"{tr_val(cur_row.get('device_type', '-'), cur_lang)} - {tr_val(cur_row.get('brand', '-'), cur_lang)}"),
                     stage=html.escape(str(cur_row.get("stage_disp", "-"))),
                     pay=html.escape(str(cur_row.get("pay_disp", "-"))),
                 )}
@@ -1527,8 +1589,8 @@ with tab_rec:
                 with st.expander(t["returning_hist_title"]):
                     for _, pv in prev_visits.iterrows():
                         st.markdown(
-                            f"- **{pv['ticket_id']}** ({pv['ticket_date']}): {tr_val(pv['device_type'], cur_lang)} - {pv['brand']} | "
-                            f"_{tr_val(pv['customer_issue'], cur_lang)}_ → **{tr_val(pv['repaired_text'], cur_lang)}** (`{pv['cost_est']}`)"
+                            f"- **{pv['ticket_id']}** ({pv['ticket_date']}): {tr_val(pv['device_type'], cur_lang)} - {tr_val(pv['brand'], cur_lang)} | "
+                            f"_{tr_val(pv['customer_issue'], cur_lang)}_ → **{tr_val(pv['repaired_text'], cur_lang)}** (`{format_currency_str(pv['cost_est'], cur_lang)}`)"
                         )
 
         lang_brands_map = DEVICE_BRANDS[cur_lang]
@@ -1562,7 +1624,12 @@ with tab_rec:
         with c_exp:
             expected_delivery = st.date_input(t["exp_delivery_lbl"], datetime.now() + timedelta(days=2), key="rec_exp_del")
 
-        quick_faults = st.multiselect(t["quick_issues_lbl"], t["quick_issues_opts"], key=f"rec_q_faults_{cur_lang}")
+        quick_faults = st.multiselect(
+            t["quick_issues_lbl"],
+            t["quick_issues_opts"],
+            placeholder=t["ms_placeholder"],
+            key=f"rec_q_faults_{cur_lang}",
+        )
         initial_note = st.text_area(t["init_note"], placeholder=t["init_note_ph"], key=f"rec_init_note_{cur_lang}")
         go_to_maint = st.checkbox(t["go_maint"], value=True, key="rec_go_maint")
 
@@ -1611,13 +1678,13 @@ with tab_rec:
                 t["repaired_empty_msg"],
                 "",
                 "",
-                "Pending",
+                tr_val("Pending", cur_lang),
                 next_stage,
                 "Unpaid",
                 t["unassigned_method"],
                 str(ticket_date),
                 assigned_tech,
-                "0 SAR",
+                format_sar(0, cur_lang),
                 init_hist,
                 str(expected_delivery),
                 "0",
@@ -1648,10 +1715,13 @@ with tab_rec:
         q_track = st.text_input(t["track_search"], key="track_q")
         track_df = df_all.copy()
         if q_track.strip():
+            q_s = q_track.strip()
+            cust_tr_series = track_df["customer_name"].apply(lambda x: tr_val(x, cur_lang))
             m = (
-                track_df["ticket_id"].str.contains(q_track.strip(), case=False, na=False)
-                | track_df["customer_name"].str.contains(q_track.strip(), case=False, na=False)
-                | track_df["customer_phone"].str.contains(q_track.strip(), case=False, na=False)
+                track_df["ticket_id"].str.contains(q_s, case=False, na=False)
+                | track_df["customer_name"].str.contains(q_s, case=False, na=False)
+                | cust_tr_series.str.contains(q_s, case=False, na=False)
+                | track_df["customer_phone"].str.contains(q_s, case=False, na=False)
             )
             track_df = track_df[m]
 
@@ -1660,6 +1730,7 @@ with tab_rec:
             disp_src["customer_name_v"] = disp_src["customer_name"].apply(lambda x: tr_val(x, cur_lang))
             disp_src["device_type_v"] = disp_src["device_type"].apply(lambda x: tr_val(x, cur_lang))
             disp_src["device_specs_v"] = disp_src["device_specs"].apply(lambda x: tr_val(x, cur_lang))
+            disp_src["expected_delivery_v"] = disp_src["expected_delivery"].apply(lambda x: x if str(x or "").strip() else "-")
 
             if cur_lang == "ar":
                 disp_df = disp_src.rename(columns={
@@ -1667,7 +1738,7 @@ with tab_rec:
                     "customer_name_v": "اسم العميل",
                     "device_type_v": "نوع الجهاز",
                     "device_specs_v": "مواصفات الجهاز",
-                    "expected_delivery": "التسليم المتوقع",
+                    "expected_delivery_v": "التسليم المتوقع",
                     "stage_disp": "القسم الحالي",
                 })
                 st.dataframe(
@@ -1680,7 +1751,7 @@ with tab_rec:
                     "customer_name_v": "Customer",
                     "device_type_v": "Device",
                     "device_specs_v": "Device Specs",
-                    "expected_delivery": "Est. Delivery",
+                    "expected_delivery_v": "Est. Delivery",
                     "stage_disp": "Stage",
                 })
                 st.dataframe(
@@ -1692,7 +1763,12 @@ with tab_rec:
             rec_def = 0
             if st.session_state.current_ticket_id in rec_ids:
                 rec_def = rec_ids.index(st.session_state.current_ticket_id)
-            picked_rec_id = st.selectbox(t["track_pick"], rec_ids, index=rec_def, key="rec_pick_track")
+
+            def fmt_track_opt(tid):
+                r = track_df[track_df["ticket_id"] == tid].iloc[0]
+                return f"{r['ticket_id']} | {tr_val(r['customer_name'], cur_lang)} — {tr_val(r['device_type'], cur_lang)}"
+
+            picked_rec_id = st.selectbox(t["track_pick"], rec_ids, index=rec_def, format_func=fmt_track_opt, key="rec_pick_track")
             r_row = track_df[track_df["ticket_id"] == picked_rec_id].iloc[0].to_dict()
 
             del_st = get_delivery_state(r_row.get("expected_delivery"), r_row.get("pay_code"))
@@ -1722,7 +1798,7 @@ with tab_rec:
             with st.expander(t["wa_rec_title"], expanded=False):
                 wa_rec_msg = t["wa_rec_template"].format(
                     cust=tr_val(r_row.get("customer_name", "-"), cur_lang),
-                    dev=f"{tr_val(r_row.get('device_type', '-'), cur_lang)} - {r_row.get('brand', '-')}",
+                    dev=f"{tr_val(r_row.get('device_type', '-'), cur_lang)} - {tr_val(r_row.get('brand', '-'), cur_lang)}",
                     tid=r_row.get("ticket_id", "-"),
                     exp=r_row.get("expected_delivery") or "-",
                 )
@@ -1732,7 +1808,7 @@ with tab_rec:
             with st.container(border=True):
                 st.markdown(f"**{t['timeline_title']}**")
                 for h_item in parse_history(r_row.get("status_history", "[]")):
-                    st.markdown(f'<div class="audit-item">{html.escape(h_item)}</div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="audit-item">{html.escape(tr_history_item(h_item, cur_lang))}</div>', unsafe_allow_html=True)
 
 # ==========================================
 # 1. الصيانة / Maintenance
@@ -1757,7 +1833,7 @@ with tab_maint:
         def fmt_maint(tid):
             r = maint_df[maint_df["ticket_id"] == tid].iloc[0]
             flag = "⏰ " if r.get("del_state") == "overdue" else ""
-            return f"{flag}{r['ticket_id']} | {tr_val(r['customer_name'], cur_lang)} — {tr_val(r['device_type'], cur_lang)} ({r['brand']})"
+            return f"{flag}{r['ticket_id']} | {tr_val(r['customer_name'], cur_lang)} — {tr_val(r['device_type'], cur_lang)} ({tr_val(r['brand'], cur_lang)})"
 
         chosen_id = st.selectbox(t["pick_ticket_maint"], ticket_ids, index=default_idx, format_func=fmt_maint, key="maint_sel_tid")
         st.session_state.current_ticket_id = chosen_id
@@ -1786,7 +1862,7 @@ with tab_maint:
             st.write(
                 t["dev_info_line"].format(
                     dtype=tr_val(row.get("device_type", "-"), cur_lang),
-                    brand=row.get("brand", "-"),
+                    brand=tr_val(row.get("brand", "-"), cur_lang),
                     sn=row.get("device_sn", "-"),
                 )
             )
@@ -1805,7 +1881,13 @@ with tab_maint:
 
             existing_qa = [tr_val(q, cur_lang) for q in parse_history(row.get("qa_checks", "[]"))]
             valid_qa_defaults = [q for q in existing_qa if q in t["qa_opts"]]
-            qa_selected = st.multiselect(t["qa_lbl"], t["qa_opts"], default=valid_qa_defaults, key=f"m_qa_{chosen_id}_{cur_lang}")
+            qa_selected = st.multiselect(
+                t["qa_lbl"],
+                t["qa_opts"],
+                default=valid_qa_defaults,
+                placeholder=t["ms_placeholder"],
+                key=f"m_qa_{chosen_id}_{cur_lang}",
+            )
 
             st.markdown(t["cost_sec"])
             dec_idx = 0
@@ -1835,7 +1917,7 @@ with tab_maint:
                 )
 
             p_num, l_num, sub_num, _, _, _ = compute_billing_totals(parts_in, labor_in, "0", False)
-            st.caption(t["base_sub_preview"].format(sub=format_sar(sub_num)))
+            st.caption(t["base_sub_preview"].format(sub=format_sar(sub_num, cur_lang)))
 
             tech_person = st.text_input(
                 t["tech_lbl"],
@@ -1852,11 +1934,11 @@ with tab_maint:
             if st.button(t["save_diag_btn"], type="primary", key=f"m_save_{chosen_id}"):
                 rep_final = repaired_input.strip() if repaired_input.strip() else t["repaired_empty_msg"]
                 if qa_selected:
-                    qa_summary = f" [QA: {len(qa_selected)}/{len(t['qa_opts'])}]"
-                    if "[QA:" not in rep_final:
-                        rep_final = f"{rep_final}{qa_summary}"
+                    qa_tag = f" [{t['qa_prefix']}: {len(qa_selected)}/{len(t['qa_opts'])}]"
+                    if "[QA:" not in rep_final and "[فحص الجودة:" not in rep_final:
+                        rep_final = f"{rep_final}{qa_tag}"
                 new_stage = "Billing" if send_to_billing else "Maintenance"
-                base_cost_str = format_sar(sub_num)
+                base_cost_str = format_sar(sub_num, cur_lang)
                 upd_hist = append_history(
                     row.get("status_history", "[]"),
                     t["depts"][1],
@@ -1916,7 +1998,7 @@ with tab_bill:
         m1.metric(t["m_in_bill"], len(billing_pool))
         m2.metric(t["m_paid"], len(billing_pool[billing_pool["pay_code"] == "Paid"]))
         m3.metric(t["m_unpaid"], len(billing_pool[billing_pool["pay_code"] == "Unpaid"]))
-        m4.metric(t["m_bill_rev"], format_sar(bill_total_val))
+        m4.metric(t["m_bill_rev"], format_sar(bill_total_val, cur_lang))
 
         pay_filter_sel = st.selectbox(t["filter_pay_lbl"], t["pay_filter_opts"], key=f"bill_pay_filter_{cur_lang}")
 
@@ -1933,6 +2015,7 @@ with tab_bill:
             b_tbl = filtered_bill.copy()
             b_tbl["customer_name_v"] = b_tbl["customer_name"].apply(lambda x: tr_val(x, cur_lang))
             b_tbl["repaired_text_v"] = b_tbl["repaired_text"].apply(lambda x: tr_val(x, cur_lang))
+            b_tbl["cost_est_v"] = b_tbl["cost_est"].apply(lambda x: format_currency_str(x, cur_lang))
             b_tbl["payment_method_v"] = b_tbl["payment_method"].apply(lambda x: tr_val(x, cur_lang))
 
             if cur_lang == "ar":
@@ -1940,7 +2023,7 @@ with tab_bill:
                     "ticket_id": "رقم التذكرة",
                     "customer_name_v": "اسم العميل",
                     "repaired_text_v": "ما عمله الفني",
-                    "cost_est": "الإجمالي",
+                    "cost_est_v": "الإجمالي",
                     "pay_disp": "حالة الدفع",
                     "payment_method_v": "طريقة الدفع",
                 })
@@ -1953,7 +2036,7 @@ with tab_bill:
                     "ticket_id": "Ticket ID",
                     "customer_name_v": "Customer",
                     "repaired_text_v": "Technician Work",
-                    "cost_est": "Total",
+                    "cost_est_v": "Total",
                     "pay_disp": "Payment",
                     "payment_method_v": "Method",
                 })
@@ -2013,14 +2096,14 @@ with tab_bill:
 
             apply_vat = st.checkbox(t["vat_chk_lbl"], value=(str(brow.get("vat_included", "1")) == "1"), key=f"b_vat_{bill_id}")
             parts_v, labor_v, sub_v, disc_v, vat_v, grand_v = compute_billing_totals(b_parts_in, b_labor_in, disc_in, apply_vat)
-            final_total_str = format_sar(grand_v)
+            final_total_str = format_sar(grand_v, cur_lang)
 
             st.info(
                 t["bill_summary_line"].format(
-                    parts=format_sar(parts_v),
-                    labor=format_sar(labor_v),
-                    disc=format_sar(disc_v),
-                    vat=format_sar(vat_v),
+                    parts=format_sar(parts_v, cur_lang),
+                    labor=format_sar(labor_v, cur_lang),
+                    disc=format_sar(disc_v, cur_lang),
+                    vat=format_sar(vat_v, cur_lang),
                     total=final_total_str,
                 )
             )
@@ -2069,7 +2152,7 @@ with tab_bill:
         with st.expander(t["wa_bill_title"], expanded=False):
             wa_bill_msg = t["wa_bill_template"].format(
                 cust=tr_val(brow.get("customer_name", "-"), cur_lang),
-                dev=f"{tr_val(brow.get('device_type', '-'), cur_lang)} - {brow.get('brand', '-')}",
+                dev=f"{tr_val(brow.get('device_type', '-'), cur_lang)} - {tr_val(brow.get('brand', '-'), cur_lang)}",
                 tid=brow.get("ticket_id", "-"),
                 rep=tr_val(brow.get("repaired_text", "-"), cur_lang),
                 total=final_total_str,
@@ -2088,10 +2171,10 @@ with tab_bill:
                 method_label=new_method,
                 final_amount=final_total_str,
                 is_paid=(new_pay_db == "Paid"),
-                parts_str=format_sar(parts_v),
-                labor_str=format_sar(labor_v),
-                discount_str=format_sar(disc_v),
-                vat_str=format_sar(vat_v),
+                parts_str=format_sar(parts_v, cur_lang),
+                labor_str=format_sar(labor_v, cur_lang),
+                discount_str=format_sar(disc_v, cur_lang),
+                vat_str=format_sar(vat_v, cur_lang),
             )
 
 # ==========================================
@@ -2138,12 +2221,12 @@ with tab_mgr:
             m1, m2, m3 = st.columns(3)
             m1.metric(t["m_total"], len(df_all))
             m2.metric(t["m_overdue"], overdue_cnt)
-            m3.metric(t["m_total_rev"], format_sar(total_rev_all))
+            m3.metric(t["m_total_rev"], format_sar(total_rev_all, cur_lang))
 
             m4, m5, m6 = st.columns(3)
-            m4.metric(t["m_collected_rev"], format_sar(collected_rev_all))
-            m5.metric(t["m_parts_total"], format_sar(total_parts_all))
-            m6.metric(t["m_net_profit"], format_sar(net_profit_collected))
+            m4.metric(t["m_collected_rev"], format_sar(collected_rev_all, cur_lang))
+            m5.metric(t["m_parts_total"], format_sar(total_parts_all, cur_lang))
+            m6.metric(t["m_net_profit"], format_sar(net_profit_collected, cur_lang))
 
             repeated_sn = df_all["device_sn"].value_counts()
             repeated_sn = repeated_sn[repeated_sn > 1]
@@ -2154,11 +2237,13 @@ with tab_mgr:
             c_ch1, c_ch2 = st.columns(2)
             with c_ch1:
                 st.markdown(t["chart_stage"])
-                st.bar_chart(df_all["stage_disp"].value_counts(), color="#4f46e5")
+                stage_counts = df_all["stage_disp"].value_counts().rename(t["chart_count_col"])
+                st.bar_chart(stage_counts, color="#4f46e5")
             with c_ch2:
                 st.markdown(t["chart_tech"])
                 tech_series = df_all["technician_name"].apply(lambda x: tr_val(x, cur_lang))
-                st.bar_chart(tech_series.value_counts(), color="#7c3aed")
+                tech_counts = tech_series.value_counts().rename(t["chart_count_col"])
+                st.bar_chart(tech_counts, color="#7c3aed")
 
             st.markdown("---")
             st.markdown(t["mgr_all_inv_sec"])
@@ -2173,14 +2258,21 @@ with tab_mgr:
                         st.session_state.show_mgr_all_invoice = False
                         st.rerun()
                 with ac_b3:
-                    csv_export = df_all.drop(
+                    csv_df = df_all.drop(
                         columns=["stage_code", "pay_code", "stage_disp", "pay_disp", "del_state", "priority"],
                         errors="ignore",
-                    ).to_csv(index=False).encode("utf-8-sig")
+                    ).copy()
+                    for col_c in ["customer_name", "reception_staff", "device_type", "brand", "device_specs", "customer_issue", "repaired_text", "tech_notes", "decision", "payment_method", "technician_name"]:
+                        if col_c in csv_df.columns:
+                            csv_df[col_c] = csv_df[col_c].apply(lambda x: tr_val(x, cur_lang))
+                    csv_df["stage"] = df_all["stage_disp"]
+                    csv_df["payment_status"] = df_all["pay_disp"]
+                    csv_df["cost_est"] = csv_df["cost_est"].apply(lambda x: format_currency_str(x, cur_lang))
+                    csv_export = csv_df.to_csv(index=False).encode("utf-8-sig")
                     st.download_button(
                         label=t["mgr_export_csv"],
                         data=csv_export,
-                        file_name=f"helpdesk_tickets_{datetime.now().strftime('%Y%m%d')}.csv",
+                        file_name=f"helpdesk_tickets_{cur_lang}_{datetime.now().strftime('%Y%m%d')}.csv",
                         mime="text/csv",
                         use_container_width=True,
                         key="mgr_csv_dl",
@@ -2237,7 +2329,7 @@ with tab_mgr:
                         "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing"
                     }[ed_stage_lbl]
                 with ec4:
-                    ed_cost = st.text_input(t["mgr_cost_lbl"], value=str(erow.get("cost_est") or "0 SAR"), key=f"ed_cost_{ek}")
+                    ed_cost = st.text_input(t["mgr_cost_lbl"], value=format_currency_str(erow.get("cost_est") or format_sar(0, cur_lang), cur_lang), key=f"ed_cost_{ek}")
                 with ec5:
                     pay_idx_now = 1 if erow.get("pay_code") == "Paid" else 0
                     ed_pay_lbl = st.selectbox(t["pay_status"], t["pay_opts"], index=pay_idx_now, key=f"ed_pay_{ek}")
@@ -2274,7 +2366,7 @@ with tab_mgr:
                         ed_stage_db,
                         ed_pay_db,
                         ed_tech.strip(),
-                        ed_cost.strip(),
+                        format_currency_str(ed_cost.strip(), cur_lang),
                         ed_notes.strip(),
                         mgr_hist,
                         edit_tid,
@@ -2307,15 +2399,28 @@ with tab_mgr:
                         st.rerun()
 
                 if st.session_state.show_mgr_card:
+                    p_amt = parse_sar_amount(erow.get("parts_cost"))
+                    l_amt = parse_sar_amount(erow.get("labor_cost"))
+                    d_amt = parse_sar_amount(erow.get("discount_val"))
+                    _, _, _, _, v_amt, _ = compute_billing_totals(
+                        str(p_amt),
+                        str(l_amt),
+                        str(d_amt),
+                        str(erow.get("vat_included", "1")) == "1",
+                    )
                     render_unified_document_card(
                         preview_row,
                         ed_stage_lbl,
                         is_rtl=(cur_lang == "ar"),
                         mode="billing" if is_bill_preview else "tracking",
                         pay_label=ed_pay_lbl,
-                        method_label=str(erow.get("payment_method") or "-"),
-                        final_amount=ed_cost.strip(),
+                        method_label=tr_val(str(erow.get("payment_method") or "-"), cur_lang),
+                        final_amount=format_currency_str(ed_cost.strip(), cur_lang),
                         is_paid=(ed_pay_db == "Paid"),
+                        parts_str=format_sar(p_amt, cur_lang) if (p_amt or l_amt) else "",
+                        labor_str=format_sar(l_amt, cur_lang) if (p_amt or l_amt) else "",
+                        discount_str=format_sar(d_amt, cur_lang),
+                        vat_str=format_sar(v_amt, cur_lang),
                     )
 
             st.markdown("---")
@@ -2329,7 +2434,7 @@ with tab_mgr:
                 with ac2:
                     add_staff = st.text_input(t["rec_staff"], t["default_staff"], key=f"add_staff_{cur_lang}")
                     add_stage_lbl = st.selectbox(t["mgr_target_stage"], t["stage_opts"], index=1, key=f"add_stage_{cur_lang}")
-                    add_cost = st.text_input(t["mgr_cost_lbl"], "150 SAR", key="add_cost")
+                    add_cost = st.text_input(t["mgr_cost_lbl"], format_sar(150, cur_lang), key=f"add_cost_{cur_lang}")
 
                 lang_brands_map = DEVICE_BRANDS[cur_lang]
                 add_dtype = st.selectbox(t["dev_type"], list(lang_brands_map.keys()), key=f"add_dtype_{cur_lang}")
@@ -2377,7 +2482,7 @@ with tab_mgr:
                         t["unassigned_method"],
                         str(datetime.now().date()),
                         t["default_tech"],
-                        add_cost.strip(),
+                        format_currency_str(add_cost.strip(), cur_lang),
                         new_hist,
                         str((datetime.now() + timedelta(days=2)).date()),
                         "0",
@@ -2400,12 +2505,17 @@ with tab_mgr:
 
             mgr_df = df_all.copy()
             if search_q:
+                q_m = search_q.strip()
+                m_cust_tr = mgr_df["customer_name"].apply(lambda x: tr_val(x, cur_lang))
+                m_staff_tr = mgr_df["reception_staff"].apply(lambda x: tr_val(x, cur_lang))
                 mask = (
-                    mgr_df["ticket_id"].str.contains(search_q, case=False, na=False)
-                    | mgr_df["customer_name"].str.contains(search_q, case=False, na=False)
-                    | mgr_df["reception_staff"].str.contains(search_q, case=False, na=False)
-                    | mgr_df["customer_phone"].str.contains(search_q, case=False, na=False)
-                    | mgr_df["device_sn"].str.contains(search_q, case=False, na=False)
+                    mgr_df["ticket_id"].str.contains(q_m, case=False, na=False)
+                    | mgr_df["customer_name"].str.contains(q_m, case=False, na=False)
+                    | m_cust_tr.str.contains(q_m, case=False, na=False)
+                    | mgr_df["reception_staff"].str.contains(q_m, case=False, na=False)
+                    | m_staff_tr.str.contains(q_m, case=False, na=False)
+                    | mgr_df["customer_phone"].str.contains(q_m, case=False, na=False)
+                    | mgr_df["device_sn"].str.contains(q_m, case=False, na=False)
                 )
                 mgr_df = mgr_df[mask]
             if mgr_stage != t["all_opt"]:
@@ -2415,9 +2525,11 @@ with tab_mgr:
 
             mgr_disp = mgr_df.copy()
             mgr_disp["customer_name_v"] = mgr_disp["customer_name"].apply(lambda x: tr_val(x, cur_lang))
-            mgr_disp["reception_staff_v"] = mgr_disp["reception_staff"].apply(lambda x: tr_val(x, cur_lang))
             mgr_disp["device_type_v"] = mgr_disp["device_type"].apply(lambda x: tr_val(x, cur_lang))
+            mgr_disp["brand_v"] = mgr_disp["brand"].apply(lambda x: tr_val(x, cur_lang))
             mgr_disp["technician_name_v"] = mgr_disp["technician_name"].apply(lambda x: tr_val(x, cur_lang))
+            mgr_disp["cost_est_v"] = mgr_disp["cost_est"].apply(lambda x: format_currency_str(x, cur_lang))
+            mgr_disp["expected_delivery_v"] = mgr_disp["expected_delivery"].apply(lambda x: x if str(x or "").strip() else "-")
 
             if cur_lang == "ar":
                 mgr_tbl = mgr_disp.rename(columns={
@@ -2425,13 +2537,13 @@ with tab_mgr:
                     "customer_name_v": "العميل",
                     "customer_phone": "الجوال",
                     "device_type_v": "الجهاز",
-                    "brand": "الماركة",
+                    "brand_v": "الماركة",
                     "device_sn": "S/N",
                     "stage_disp": "القسم",
                     "pay_disp": "الدفع",
                     "technician_name_v": "الفني",
-                    "cost_est": "الإجمالي",
-                    "expected_delivery": "التسليم المتوقع",
+                    "cost_est_v": "الإجمالي",
+                    "expected_delivery_v": "التسليم المتوقع",
                 })
                 st.dataframe(
                     mgr_tbl[["رقم التذكرة", "العميل", "الجوال", "الجهاز", "الماركة", "S/N", "القسم", "الدفع", "الفني", "الإجمالي", "التسليم المتوقع"]],
@@ -2443,13 +2555,13 @@ with tab_mgr:
                     "customer_name_v": "Customer",
                     "customer_phone": "Mobile",
                     "device_type_v": "Device",
-                    "brand": "Brand",
+                    "brand_v": "Brand",
                     "device_sn": "S/N",
                     "stage_disp": "Stage",
                     "pay_disp": "Payment",
                     "technician_name_v": "Technician",
-                    "cost_est": "Total",
-                    "expected_delivery": "Est. Delivery",
+                    "cost_est_v": "Total",
+                    "expected_delivery_v": "Est. Delivery",
                 })
                 st.dataframe(
                     mgr_tbl[["Ticket ID", "Customer", "Mobile", "Device", "Brand", "S/N", "Stage", "Payment", "Technician", "Total", "Est. Delivery"]],
