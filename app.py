@@ -4,6 +4,7 @@ import random
 import re
 import sqlite3
 from datetime import datetime, timedelta
+from urllib.parse import quote
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
@@ -52,6 +53,8 @@ NEW_COLUMNS = {
     "discount_val": "'0'",
     "vat_included": "'1'",
     "qa_checks": "'[]'",
+    "parts_cost": "'0'",
+    "labor_cost": "'0'",
 }
 cursor.execute("PRAGMA table_info(tickets)")
 existing_cols = {row[1] for row in cursor.fetchall()}
@@ -83,13 +86,15 @@ def format_sar(num):
     return f"{num:,.2f} SAR" if num % 1 != 0 else f"{int(num):,} SAR"
 
 
-def compute_billing_totals(base_cost_str, discount_str="0", apply_vat=True):
-    subtotal = parse_sar_amount(base_cost_str)
+def compute_billing_totals(parts_str="0", labor_str="0", discount_str="0", apply_vat=True):
+    parts_amt = parse_sar_amount(parts_str)
+    labor_amt = parse_sar_amount(labor_str)
+    subtotal = round(parts_amt + labor_amt, 2)
     discount = min(parse_sar_amount(discount_str), subtotal)
     net_after_disc = max(0.0, subtotal - discount)
     vat_amt = round(net_after_disc * 0.15, 2) if apply_vat else 0.0
     grand_total = round(net_after_disc + vat_amt, 2)
-    return subtotal, discount, vat_amt, grand_total
+    return parts_amt, labor_amt, subtotal, discount, vat_amt, grand_total
 
 
 def normalize_stage(val):
@@ -133,6 +138,33 @@ def parse_history(raw_json):
         return []
 
 
+def build_whatsapp_url(phone_str, message_text):
+    digits = re.sub(r"\D", "", str(phone_str or ""))
+    if digits.startswith("05") and len(digits) == 10:
+        digits = "966" + digits[1:]
+    elif digits.startswith("5") and len(digits) == 9:
+        digits = "966" + digits
+    encoded = quote(message_text)
+    if digits:
+        return f"https://wa.me/{digits}?text={encoded}"
+    return f"https://wa.me/?text={encoded}"
+
+
+def get_delivery_state(exp_date_str, pay_code="Unpaid"):
+    if pay_code == "Paid" or not exp_date_str:
+        return "done"
+    try:
+        exp_dt = datetime.strptime(str(exp_date_str).strip()[:10], "%Y-%m-%d").date()
+        today = datetime.now().date()
+        if exp_dt < today:
+            return "overdue"
+        if exp_dt == today:
+            return "today"
+        return "ontime"
+    except Exception:
+        return "ontime"
+
+
 def render_unified_document_card(
     row_dict,
     stage_label,
@@ -142,7 +174,8 @@ def render_unified_document_card(
     method_label="",
     final_amount="",
     is_paid=False,
-    subtotal_str="",
+    parts_str="",
+    labor_str="",
     discount_str="",
     vat_str="",
 ):
@@ -169,12 +202,13 @@ def render_unified_document_card(
             f'</div>'
         )
         tax_breakdown_html = ""
-        if subtotal_str:
+        if parts_str or labor_str:
             tax_breakdown_html = (
-                f'<div style="display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#334155;flex-wrap:wrap;gap:6px;">'
-                f'<span>المبلغ الأساسي: <strong>{e(subtotal_str)}</strong></span>'
+                f'<div style="display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;color:#334155;flex-wrap:wrap;gap:6px;">'
+                f'<span>قطع الغيار: <strong>{e(parts_str or "0 SAR")}</strong></span>'
+                f'<span>أجور الصيانة: <strong>{e(labor_str or "0 SAR")}</strong></span>'
                 f'<span>الخصم: <strong>{e(discount_str or "0 SAR")}</strong></span>'
-                f'<span>ضريبة القيمة المضافة (15%): <strong>{e(vat_str or "0 SAR")}</strong></span>'
+                f'<span>ضريبة (15%): <strong>{e(vat_str or "0 SAR")}</strong></span>'
                 f'</div>'
             )
 
@@ -191,7 +225,7 @@ def render_unified_document_card(
             f'</div>'
             f'</div>'
         )
-        card_height = 560
+        card_height = 575
     else:
         doc_title = "إيصال استلام ومتابعة الجهاز / Tracking Receipt"
         badge_bg = "#eef2ff"
@@ -207,7 +241,7 @@ def render_unified_document_card(
         footer_html = (
             f'<div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#ffffff;padding:14px 16px;border-radius:12px;gap:10px;flex-wrap:wrap;">'
             f'<div style="font-size:12px;line-height:1.65;">'
-            f'<div>الأولوية: <strong style="color:#fde68a;">{e(str(row_dict.get("priority", "-")))}</strong> &nbsp;|&nbsp; التسليم المتوقع: <strong style="color:#a5f3fc;">{e(delivery_txt)}</strong></div>'
+            f'<div>التسليم المتوقع / Expected Delivery: <strong style="color:#a5f3fc;">{e(delivery_txt)}</strong></div>'
             f'<div style="color:#c7d2fe;">حالة المتابعة / Stage: <strong>{e(str(stage_label))}</strong></div>'
             f'</div>'
             f'<div style="text-align:end;font-size:11.5px;color:#e0e7ff;background:rgba(255,255,255,0.1);padding:6px 12px;border-radius:8px;">'
@@ -215,7 +249,7 @@ def render_unified_document_card(
             f'</div>'
             f'</div>'
         )
-        card_height = 455
+        card_height = 460
 
     card_html = (
         f'<style>'
@@ -264,6 +298,7 @@ def render_all_customers_single_invoice(df_src, is_rtl):
         sum(parse_sar_amount(r["cost_est"]) for _, r in df_src.iterrows() if r.get("pay_code") == "Paid")
         if not df_src.empty else 0.0
     )
+    total_parts = sum(parse_sar_amount(x) for x in df_src["parts_cost"]) if not df_src.empty else 0.0
 
     if df_src.empty:
         body_items = (
@@ -290,7 +325,8 @@ def render_all_customers_single_invoice(df_src, is_rtl):
                 f'<strong>مشكلة الجهاز:</strong> {e(str(r.get("customer_issue", "-")))}<br>'
                 f'<strong>ما عمله الفني:</strong> {e(str(r.get("repaired_text", "-")))}<br>'
                 f'<strong>الدفع:</strong> <span style="color:#065f46;font-weight:700;">{e(str(r.get("pay_disp", "-")))}</span> ({e(str(r.get("payment_method", "-")))}) &nbsp;|&nbsp; '
-                f'<strong>المبلغ:</strong> <span style="color:#4338ca;font-weight:800;">{e(str(r.get("cost_est", "-")))}</span>'
+                f'<strong>القطع:</strong> {e(format_sar(parse_sar_amount(r.get("parts_cost"))))} &nbsp;|&nbsp; '
+                f'<strong>الإجمالي:</strong> <span style="color:#4338ca;font-weight:800;">{e(str(r.get("cost_est", "-")))}</span>'
                 f'</div>'
                 f'</div>'
             )
@@ -312,17 +348,18 @@ def render_all_customers_single_invoice(df_src, is_rtl):
         f'<span style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;padding:5px 14px;border-radius:999px;font-weight:700;font-size:12.5px;">إجمالي السجلات: {len(df_src)}</span>'
         f'</div>'
         f'{body_items}'
-        f'<div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#ffffff;padding:13px 16px;border-radius:12px;margin-top:12px;font-size:12.5px;flex-wrap:wrap;gap:8px;">'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#ffffff;padding:13px 16px;border-radius:12px;margin-top:12px;font-size:12px;flex-wrap:wrap;gap:8px;">'
         f'<span>إجمالي الفواتير: <strong>{e(format_sar(total_rev))}</strong></span>'
         f'<span>المحصّل فعلياً: <strong style="color:#86efac;">{e(format_sar(paid_rev))}</strong></span>'
-        f'<span>المتبقي: <strong style="color:#fde68a;">{e(format_sar(total_rev - paid_rev))}</strong></span>'
+        f'<span>تكلفة القطع: <strong style="color:#fca5a5;">{e(format_sar(total_parts))}</strong></span>'
+        f'<span>صافي الربح المحصّل: <strong style="color:#fde68a;">{e(format_sar(max(0.0, paid_rev - total_parts)))}</strong></span>'
         f'</div>'
         f'<div class="no-print" style="margin-top:14px;text-align:center;">'
         f'<button onclick="window.print()" style="background:linear-gradient(135deg,#4f46e5 0%,#3730a3 100%);color:#ffffff;border:none;padding:10px 26px;border-radius:10px;font-family:\'Cairo\',sans-serif;font-weight:700;cursor:pointer;font-size:13.5px;box-shadow:0 4px 12px rgba(79,70,229,0.28);">🖨️ طباعة / Print</button>'
         f'</div>'
         f'</div>'
     )
-    dynamic_h = min(840, max(340, 235 + len(df_src) * 160))
+    dynamic_h = min(840, max(340, 235 + len(df_src) * 165))
     components.html(card_html, height=dynamic_h, scrolling=True)
 
 
@@ -367,6 +404,7 @@ DEVICE_BRANDS = {
 
 
 def load_demo_data():
+    today_date = datetime.now().date()
     sample_tickets = [
         (
             "TK-40101", "ريما القحطاني", "سالم الدوسري", "0501122334", "SN-IP-77412",
@@ -375,8 +413,8 @@ def load_demo_data():
             "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.",
             "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.",
             "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.",
-            "متوسطة", "إصلاح عطل / استبدال قطعة", "Billing", "Paid", "مدى (Mada)",
-            "2026-11-18", "فهد المطيري", "250 SAR",
+            "", "إصلاح عطل / استبدال قطعة", "Billing", "Paid", "مدى (Mada)",
+            str(today_date - timedelta(days=2)), "فهد المطيري", "287.50 SAR",
             append_history(
                 append_history(
                     append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
@@ -386,8 +424,9 @@ def load_demo_data():
                 "الحساب",
                 "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية."
             ),
-            "2026-11-19", "0", "1",
-            json.dumps(["فحص الشحن والبطارية", "اختبار الكاميرا والصوت", "اختبار الشبكة والواي فاي"], ensure_ascii=False)
+            str(today_date - timedelta(days=1)), "0", "1",
+            json.dumps(["فحص الشحن والبطارية", "اختبار الكاميرا والصوت", "اختبار الشبكة والواي فاي"], ensure_ascii=False),
+            "170", "80"
         ),
         (
             "TK-40102", "عمر الزهراني", "سالم الدوسري", "0559988776", "SN-HP-61904",
@@ -396,14 +435,15 @@ def load_demo_data():
             "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.",
             "لم يُسجل بعد",
             "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.",
-            "عادية", "صيانة برمجية ونظام", "Maintenance", "Unpaid", "لم يُحدد بعد",
-            "2026-11-19", "خالد الشمري", "90 SAR",
+            "", "صيانة برمجية ونظام", "Maintenance", "Unpaid", "لم يُحدد بعد",
+            str(today_date - timedelta(days=1)), "خالد الشمري", "90 SAR",
             append_history(
                 append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
                 "الصيانة",
                 "الجهاز قيد الفحص الفني."
             ),
-            "2026-11-21", "0", "1", "[]"
+            str(today_date + timedelta(days=1)), "0", "1", "[]",
+            "0", "90"
         ),
         (
             "TK-40103", "لينا الشهري", "سالم الدوسري", "0544433221", "SN-LN-48290",
@@ -411,15 +451,16 @@ def load_demo_data():
             "8 GB | HDD تقليدي | 8 سنوات",
             "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.",
             "لم يُسجل بعد",
-            "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD أو استبدال الجهاز.",
-            "عاجلة", "توصية باستبدال الجهاز", "Maintenance", "Unpaid", "لم يُحدد بعد",
-            "2026-11-20", "عبدالله الحربي", "3,200 SAR",
+            "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD.",
+            "", "توصية باستبدال الجهاز", "Maintenance", "Unpaid", "لم يُحدد بعد",
+            str(today_date - timedelta(days=3)), "عبدالله الحربي", "350 SAR",
             append_history(
                 append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
                 "الصيانة",
-                "تم تحويل التذكرة إلى قسم الصيانة للفحص العاجل."
+                "تم تحويل التذكرة إلى قسم الصيانة للفحص."
             ),
-            "2026-11-22", "0", "1", "[]"
+            str(today_date - timedelta(days=1)), "0", "1", "[]",
+            "250", "100"
         ),
     ]
     cursor.executemany(
@@ -428,8 +469,9 @@ def load_demo_data():
             device_type, brand, device_specs, customer_issue, repaired_text,
             tech_notes, priority, decision, stage, payment_status, payment_method,
             ticket_date, technician_name, cost_est, status_history,
-            expected_delivery, discount_val, vat_included, qa_checks
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            expected_delivery, discount_val, vat_included, qa_checks,
+            parts_cost, labor_cost
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         sample_tickets
     )
     conn.commit()
@@ -458,13 +500,14 @@ TEXTS = {
         "pay_methods": ["نقدي (Cash)", "مدى (Mada)", "بطاقة ائتمان / Apple Pay", "تحويل بنكي"],
         "active_ticket_bar": "التذكرة النشطة: <span class='pill-id'>{tid}</span> &nbsp;|&nbsp; العميل: <strong>{cust}</strong> &nbsp;|&nbsp; الجهاز: <strong>{dev}</strong> &nbsp;|&nbsp; القسم: <strong>{stage}</strong> &nbsp;|&nbsp; الدفع: <strong>{pay}</strong>",
         "rec_title": "🛎️ قسم الاستقبال — تسجيل العميل ومواصفات الجهاز وإيصال المتابعة",
-        "rec_caption": "توثيق سريع لبيانات العميل والجهاز وموعد التسليم المتوقع مع كشف تلقائي للعملاء المتكررين.",
+        "rec_caption": "توثيق سريع لبيانات العميل ومواصفات الجهاز وموعد التسليم المتوقع مع كشف تلقائي للعملاء المتكررين.",
         "new_tid_msg": "**رقم التذكرة والفاتورة المخصص:** `{tid}`",
         "cust_name": "اسم العميل",
         "rec_staff": "اسم موظف الاستقبال",
         "mobile": "رقم الجوال",
         "sn": "الرقم التسلسلي / IMEI",
         "returning_cust_alert": "⭐ **عميل مسجل مسبقاً!** لدى هذا العميل/الجهاز **{cnt}** تذكرة سابقة في النظام.",
+        "returning_hist_title": "📜 عرض سجل الزيارات السابقة للعميل",
         "dev_type": "نوع الجهاز",
         "brand": "الشركة المصنعة",
         "rec_specs_sec": "#### 📱 مواصفات الجهاز",
@@ -476,8 +519,6 @@ TEXTS = {
         "cap_opts_mob": ["64 GB", "128 GB", "256 GB", "512 GB", "1 TB"],
         "os_lbl_mob": "نظام التشغيل",
         "os_opts_mob": ["iOS / iPadOS", "Android", "HarmonyOS", "Windows"],
-        "priority": "الأولوية",
-        "priorities": ["عادية", "متوسطة", "عاجلة"],
         "rec_date": "تاريخ الاستقبال",
         "exp_delivery_lbl": "موعد التسليم المتوقع",
         "quick_issues_lbl": "اختيار سريع للأعطال الشائعة (يُضاف للوصف تلقائياً):",
@@ -502,12 +543,31 @@ TEXTS = {
         "hide_track_card_btn": "✖️ إخفاء إيصال المتابعة",
         "reg_tickets": "📋 التذاكر المسجلة وتتبع حالة الجهاز",
         "track_search": "بحث سريع برقم التذكرة أو اسم العميل أو الجوال:",
-        "track_pick": "اختر تذكرة لعرض إيصال المتابعة وسجل الحركات:",
+        "track_pick": "اختر تذكرة لعرض إيصال المتابعة ورسالة واتساب وسجل الحركات:",
         "timeline_title": "🕒 سجل تتبع حالة الجهاز (Audit Log)",
         "no_tickets": "لا توجد تذاكر مسجلة بعد.",
         "load_demo": "✨ تعبئة بيانات تجريبية للاختبار",
-        "maint_title": "🔧 قسم الصيانة — التشخيص الفني وفحص الجودة (QA)",
-        "maint_caption": "مراجعة بيانات الاستلام، توثيق الإصلاح، وإتمام قائمة فحص الجودة قبل التسليم.",
+        "wa_rec_title": "📲 رسالة واتساب جاهزة للعميل (تأكيد الاستلام)",
+        "wa_bill_title": "📲 رسالة واتساب جاهزة للعميل (الجاهزية والفاتورة)",
+        "wa_open_btn": "💬 إرسال عبر واتساب مباشرة",
+        "wa_rec_template": (
+            "مرحباً {cust}، تم استلام جهازك ({dev}) في مركز الصيانة.\n"
+            "رقم التذكرة: {tid}\n"
+            "موعد التسليم المتوقع: {exp}\n"
+            "شكراً لثقتك بنا."
+        ),
+        "wa_bill_template": (
+            "مرحباً {cust}، جهازك ({dev}) جاهز للاستلام.\n"
+            "رقم التذكرة: {tid}\n"
+            "ما تم إنجازه: {rep}\n"
+            "الإجمالي شامل الضريبة (15%): {total}\n"
+            "حالة الدفع: {pay}"
+        ),
+        "overdue_badge": "⏰ متأخرة عن موعد التسليم ({exp})",
+        "due_today_badge": "📅 موعد التسليم اليوم ({exp})",
+        "ontime_badge": "✅ ضمن الجدول الزمني ({exp})",
+        "maint_title": "🔧 قسم الصيانة — التشخيص الفني وتفصيل التكلفة وفحص الجودة",
+        "maint_caption": "مراجعة بيانات الاستلام، توثيق الإصلاح، وتحديد تكلفة القطع وأجور اليد.",
         "no_maint_tickets": "📭 لا توجد تذاكر مخصصة لقسم الصيانة حالياً. انتقل إلى تبويبة «🛎️ الاستقبال» لتسجيل تذكرة جديدة.",
         "pick_ticket_maint": "اختر الجهاز / التذكرة الموجودة في الصيانة:",
         "fixed_tid": "**رقم التذكرة الثابت:** `{tid}` | **القسم الحالي:** `{stage}` | **الفني المسؤول:** `{tech}`",
@@ -529,7 +589,7 @@ TEXTS = {
             "اختبار الشبكة والواي فاي",
             "تنظيف الجهاز وإزالة البصمات",
         ],
-        "cost_sec": "#### 2️⃣ التكلفة والتقرير الفني",
+        "cost_sec": "#### 2️⃣ تفصيل التكلفة (قطع الغيار + أجور الصيانة) والتقرير الفني",
         "decision_lbl": "الإجراء / التشخيص النهائي",
         "decision_opts": [
             "إصلاح عطل / استبدال قطعة",
@@ -537,7 +597,9 @@ TEXTS = {
             "صيانة وقائية وتنظيف",
             "توصية باستبدال الجهاز",
         ],
-        "est_cost_lbl": "تكلفة الصيانة الأساسية (ر.س)",
+        "parts_cost_lbl": "تكلفة قطع الغيار (ر.س)",
+        "labor_cost_lbl": "أجور الصيانة / اليد (ر.س)",
+        "base_sub_preview": "الإجمالي الأساسي قبل الضريبة: `{sub}`",
         "tech_lbl": "اسم فني الصيانة",
         "tech_notes_lbl": "ملاحظات إضافية لفني الصيانة:",
         "send_bill": "نقل التذكرة بنفس الرقم إلى قسم الحساب بعد الحفظ",
@@ -545,7 +607,7 @@ TEXTS = {
         "saved_diag_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}`.",
         "saved_diag_moved_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}` ونقلها إلى **الحساب** — اضغط على تبويبة **«💳 الحساب»** بالأعلى.",
         "bill_title": "💳 قسم الحساب — الفوترة الضريبية (15% VAT) وتأكيد الدفع",
-        "bill_caption": "احتساب تلقائي للخصم وضريبة القيمة المضافة وإصدار فاتورة ضريبية موحدة قابلة للطباعة.",
+        "bill_caption": "احتساب تلقائي لقطع الغيار وأجور الصيانة والخصم وضريبة 15% مع إشعار واتساب وطباعة الفاتورة.",
         "no_bill_tickets": "📭 لا توجد فواتير محوّلة إلى قسم الحساب حالياً.",
         "m_in_bill": "فواتير في الحساب",
         "m_paid": "فواتير مدفوعة",
@@ -557,7 +619,8 @@ TEXTS = {
         "no_matching_bills": "لا توجد فواتير في قسم الحساب تطابق حالة الدفع المحددة.",
         "bill_mgmt": "#### 🧾 اعتماد الدفع وحساب الضريبة (15% VAT)",
         "pick_ticket_bill": "اختر الفاتورة المخصصة للحساب:",
-        "final_cost": "المبلغ الأساسي (ر.س)",
+        "parts_bill_lbl": "قطع الغيار (ر.س)",
+        "labor_bill_lbl": "أجور الصيانة (ر.س)",
         "discount_lbl": "الخصم (ر.س)",
         "vat_chk_lbl": "تطبيق ضريبة القيمة المضافة (15% VAT)",
         "pay_status": "حالة الدفع",
@@ -568,7 +631,7 @@ TEXTS = {
         "save_bill_btn": "💾 حفظ الفاتورة وحالة الدفع",
         "print_btn": "🖨️ معاينة وطباعة الفاتورة الضريبية",
         "hide_print_btn": "✖️ إخفاء الفاتورة",
-        "mgr_title": "🔐 قسم المدير — التحليلات المالية والإدارة الكاملة",
+        "mgr_title": "🔐 قسم المدير — التحليلات المالية والأرباح والإدارة الكاملة",
         "mgr_warn": "هذا القسم مخصص للمدير ولا يُفتح إلا برقم الدخول الخاص. يمكن لمسؤول التوظيف الاطلاع على الرقم في تبويب «نبذة عن الموقع».",
         "pin_lbl": "أدخل رقم الدخول الخاص بالمدير:",
         "pin_ph": "مثال: MGR-2026",
@@ -576,11 +639,13 @@ TEXTS = {
         "pin_ok": "✅ تم التحقق من رقم الدخول وتفعيل جميع الصلاحيات.",
         "pin_err": "❌ رقم الدخول غير صحيح. راجع «نبذة عن الموقع» لمعرفة رقم الدخول المخصص للتجربة.",
         "lock_btn": "🔒 قفل / خروج من قسم المدير",
-        "mgr_caption": "لوحة تحكم تنفيذية: مؤشرات الإيرادات، أداء الفنيين، التقرير المالي الموحد، التصدير، والتعديل الكامل.",
+        "mgr_caption": "لوحة تحكم تنفيذية: مؤشرات الإيرادات والأرباح، التذاكر المتأخرة، أداء الفنيين، والتقرير الموحد.",
         "m_total": "إجمالي التذاكر",
-        "m_urgent": "تذاكر عاجلة",
+        "m_overdue": "تذاكر متأخرة التسليم",
         "m_total_rev": "إجمالي قيمة الفواتير",
-        "m_collected_rev": "الإيرادات المحصّلة (مدفوع)",
+        "m_collected_rev": "الإيرادات المحصّلة",
+        "m_parts_total": "إجمالي تكلفة القطع",
+        "m_net_profit": "صافي الربح المحصّل",
         "rep_sn": "🔁 **أجهزة ذات زيارات متكررة:** ",
         "rep_times": "مرات",
         "chart_stage": "#### 📈 توزيع التذاكر حسب القسم",
@@ -619,17 +684,17 @@ TEXTS = {
         "about_title": "📌 نبذة عن النظام والسياسات التشغيلية",
         "about_desc": (
             "منصة متكاملة لإدارة مراكز الصيانة والدعم الفني تربط الاستقبال بالصيانة والحساب والإدارة في مسار رقمي موحد "
-            "مع تتبع موعد التسليم، فحص الجودة (QA)، والفوترة الضريبية (15% VAT)."
+            "مع فحص الجودة (QA)، تنبيهات التسليم، والفوترة الضريبية (15% VAT)."
         ),
         "mgr_creds_title": "#### 🔑 بيانات دخول قسم المدير (لمسؤولي التوظيف والمستعرضين)",
         "mgr_pin_line": "**رقم الدخول الخاص بالمدير:** `{pin}`",
-        "mgr_pin_hint": "انتقل إلى تبويب «المدير» وأدخل الرقم أعلاه لتجربة التحليلات المالية، تصدير CSV، والتقرير الموحد.",
-        "feats_title": "#### ✨ أبرز الإضافات والمزايا المطوّرة:",
+        "mgr_pin_hint": "انتقل إلى تبويب «المدير» وأدخل الرقم أعلاه لتجربة التحليلات المالية، حساب صافي الأرباح، تصدير CSV، والتقرير الموحد.",
+        "feats_title": "#### ✨ أبرز الإضافات والمزايا التشغيلية:",
         "feats": [
-            "- **توثيق الاستلام السريع:** تحديد موعد التسليم المتوقع، وسوم الأعطال الشائعة، والتنبيه التلقائي للعملاء المتكررين.",
-            "- **قائمة فحص الجودة (QA Checklist):** توثيق اختبارات الشحن، الشاشة، الصوت، والشبكة قبل تسليم الجهاز للحساب.",
-            "- **الفوترة الضريبية الذكية (15% VAT):** حساب تلقائي للخصم والضريبة والإجمالي النهائي مع طباعة احترافية.",
-            "- **تحليلات المدير وتصدير البيانات:** حساب الإيرادات المحصّلة والمتبقية، إنتاجية الفنيين، وتصدير السجلات بصيغة CSV.",
+            "- **تفصيل قطع الغيار وأجور اليد:** فصل تكلفة القطع عن أجور الصيانة لحساب صافي الأرباح بدقة في لوحة المدير.",
+            "- **مراقبة مواعيد التسليم (SLA):** تنبيهات تلقائية للتذاكر المتأخرة أو المستحقة اليوم.",
+            "- **إشعارات واتساب الجاهزة:** إرسال تفاصيل الاستلام أو الفاتورة الضريبية للعميل بضغطة زر.",
+            "- **سجل العميل المتكرر وفحص الجودة (QA):** كشف الزيارات السابقة وتوثيق اختبارات الجهاز قبل التسليم.",
         ],
     },
     "en": {
@@ -654,13 +719,14 @@ TEXTS = {
         "pay_methods": ["Cash", "Mada", "Credit Card / Apple Pay", "Bank Transfer"],
         "active_ticket_bar": "Active Ticket: <span class='pill-id'>{tid}</span> &nbsp;|&nbsp; Customer: <strong>{cust}</strong> &nbsp;|&nbsp; Device: <strong>{dev}</strong> &nbsp;|&nbsp; Stage: <strong>{stage}</strong> &nbsp;|&nbsp; Payment: <strong>{pay}</strong>",
         "rec_title": "🛎️ Reception — Intake, Specs & Tracking Receipt",
-        "rec_caption": "Fast device intake with expected delivery date, quick fault tags, and returning customer detection.",
+        "rec_caption": "Fast intake with device specs, expected delivery tracking, and returning customer detection.",
         "new_tid_msg": "**Ticket & Invoice ID:** `{tid}`",
         "cust_name": "Customer Name",
         "rec_staff": "Receptionist Name",
         "mobile": "Mobile Number",
         "sn": "Serial Number / IMEI",
         "returning_cust_alert": "⭐ **Returning Customer/Device!** Found **{cnt}** previous ticket(s) linked to this phone or serial number.",
+        "returning_hist_title": "📜 View Previous Customer Visits",
         "dev_type": "Device Type",
         "brand": "Manufacturer / Brand",
         "rec_specs_sec": "#### 📱 Device Specs",
@@ -672,8 +738,6 @@ TEXTS = {
         "cap_opts_mob": ["64 GB", "128 GB", "256 GB", "512 GB", "1 TB"],
         "os_lbl_mob": "Operating System",
         "os_opts_mob": ["iOS / iPadOS", "Android", "HarmonyOS", "Windows"],
-        "priority": "Priority",
-        "priorities": ["Normal", "Medium", "Urgent"],
         "rec_date": "Reception Date",
         "exp_delivery_lbl": "Expected Delivery Date",
         "quick_issues_lbl": "Quick Common Fault Tags (auto-appended to description):",
@@ -698,12 +762,31 @@ TEXTS = {
         "hide_track_card_btn": "✖️ Hide Tracking Receipt",
         "reg_tickets": "📋 Registered Tickets & Device Tracking",
         "track_search": "Quick search by Ticket ID, Customer, or Mobile:",
-        "track_pick": "Select a ticket to view its tracking receipt and history:",
+        "track_pick": "Select a ticket to view its receipt, WhatsApp message, and audit log:",
         "timeline_title": "🕒 Device Status Audit Log",
         "no_tickets": "No tickets registered yet.",
         "load_demo": "✨ Load Demo Data",
-        "maint_title": "🔧 Maintenance — Technical Diagnosis & QA Checklist",
-        "maint_caption": "Review intake details, document repair work, and complete pre-delivery QA checks.",
+        "wa_rec_title": "📲 Ready-to-Send Customer WhatsApp (Intake Receipt)",
+        "wa_bill_title": "📲 Ready-to-Send Customer WhatsApp (Ready & Tax Invoice)",
+        "wa_open_btn": "💬 Open in WhatsApp",
+        "wa_rec_template": (
+            "Hello {cust}, your device ({dev}) has been checked in at our service center.\n"
+            "Ticket ID: {tid}\n"
+            "Expected Delivery: {exp}\n"
+            "Thank you for choosing us."
+        ),
+        "wa_bill_template": (
+            "Hello {cust}, your device ({dev}) is ready for pickup.\n"
+            "Ticket ID: {tid}\n"
+            "Work Done: {rep}\n"
+            "Total incl. 15% VAT: {total}\n"
+            "Payment Status: {pay}"
+        ),
+        "overdue_badge": "⏰ Overdue Delivery ({exp})",
+        "due_today_badge": "📅 Due Today ({exp})",
+        "ontime_badge": "✅ On Schedule ({exp})",
+        "maint_title": "🔧 Maintenance — Technical Diagnosis, Cost Breakdown & QA",
+        "maint_caption": "Review intake details, document repair work, and itemize parts vs. labor cost.",
         "no_maint_tickets": "📭 No tickets assigned to Maintenance right now. Switch to «🛎️ Reception» tab to create one.",
         "pick_ticket_maint": "Select Maintenance ticket / device:",
         "fixed_tid": "**Ticket ID:** `{tid}` | **Current Stage:** `{stage}` | **Technician:** `{tech}`",
@@ -725,7 +808,7 @@ TEXTS = {
             "Cellular & Wi-Fi Test",
             "Device Cleaning & Sanitization",
         ],
-        "cost_sec": "#### 2️⃣ Base Cost & Technician Notes",
+        "cost_sec": "#### 2️⃣ Cost Breakdown (Parts + Labor) & Technician Notes",
         "decision_lbl": "Final Action / Diagnosis",
         "decision_opts": [
             "Part Replacement / Repair",
@@ -733,7 +816,9 @@ TEXTS = {
             "Preventive Maintenance & Cleaning",
             "Device Replacement Recommended",
         ],
-        "est_cost_lbl": "Base Repair Cost (SAR)",
+        "parts_cost_lbl": "Spare Parts Cost (SAR)",
+        "labor_cost_lbl": "Service / Labor Fee (SAR)",
+        "base_sub_preview": "Base Subtotal Before VAT: `{sub}`",
         "tech_lbl": "Technician Name",
         "tech_notes_lbl": "Additional Technician Notes:",
         "send_bill": "Send ticket with the same ID to Billing after saving",
@@ -741,7 +826,7 @@ TEXTS = {
         "saved_diag_msg": "✅ Technician work saved for ticket `{tid}`.",
         "saved_diag_moved_msg": "✅ Technician work saved for `{tid}` and routed to **Billing** — tap the **«💳 Billing»** tab above.",
         "bill_title": "💳 Billing — Tax Invoicing (15% VAT) & Payment Confirmation",
-        "bill_caption": "Automatic discount & 15% VAT calculation with unified printable tax invoice.",
+        "bill_caption": "Itemized parts & labor billing with 15% VAT calculation, WhatsApp pickup notice, and printable tax invoice.",
         "no_bill_tickets": "📭 No invoices transferred to Billing right now.",
         "m_in_bill": "Billing Invoices",
         "m_paid": "Paid Invoices",
@@ -753,7 +838,8 @@ TEXTS = {
         "no_matching_bills": "No Billing invoices match the selected payment status.",
         "bill_mgmt": "#### 🧾 Payment Confirmation & VAT (15%) Calculation",
         "pick_ticket_bill": "Select Billing invoice:",
-        "final_cost": "Base Amount (SAR)",
+        "parts_bill_lbl": "Spare Parts (SAR)",
+        "labor_bill_lbl": "Labor Fee (SAR)",
         "discount_lbl": "Discount (SAR)",
         "vat_chk_lbl": "Apply Value Added Tax (15% VAT)",
         "pay_status": "Payment Status",
@@ -764,7 +850,7 @@ TEXTS = {
         "save_bill_btn": "💾 Save Invoice & Payment Status",
         "print_btn": "🖨️ Preview & Print Tax Invoice",
         "hide_print_btn": "✖️ Hide Invoice",
-        "mgr_title": "🔐 Manager — Financial Analytics & Full Control",
+        "mgr_title": "🔐 Manager — Financial Analytics, Net Profit & Full Control",
         "mgr_warn": "Restricted to Manager access. Recruiters can view the demo PIN under the «About» tab.",
         "pin_lbl": "Enter Manager Access PIN:",
         "pin_ph": "Example: MGR-2026",
@@ -772,11 +858,13 @@ TEXTS = {
         "pin_ok": "✅ PIN verified and all permissions enabled.",
         "pin_err": "❌ Invalid PIN. Check «About» for the demo access PIN.",
         "lock_btn": "🔒 Lock / Exit Manager View",
-        "mgr_caption": "Executive dashboard: Revenue KPIs, technician output, master financial report, CSV export, and full editing.",
+        "mgr_caption": "Executive dashboard: Revenue & net profit KPIs, overdue SLA alerts, technician output, and master report.",
         "m_total": "Total Tickets",
-        "m_urgent": "Urgent Tickets",
+        "m_overdue": "Overdue Deliveries",
         "m_total_rev": "Total Billed Value",
-        "m_collected_rev": "Collected Revenue (Paid)",
+        "m_collected_rev": "Collected Revenue",
+        "m_parts_total": "Total Parts Cost",
+        "m_net_profit": "Collected Net Profit",
         "rep_sn": "🔁 **Repeated Devices:** ",
         "rep_times": "times",
         "chart_stage": "#### 📈 Tickets by Stage",
@@ -815,17 +903,17 @@ TEXTS = {
         "about_title": "📌 About System & Operational Policies",
         "about_desc": (
             "An end-to-end helpdesk & maintenance operations platform connecting Reception, Maintenance, Billing, and Management "
-            "with expected delivery tracking, QA checklists, and 15% VAT tax invoicing."
+            "with QA checklists, SLA delivery alerts, and 15% VAT tax invoicing."
         ),
         "mgr_creds_title": "#### 🔑 Manager Access Credentials (For Recruiters & Reviewers)",
         "mgr_pin_line": "**Manager Access PIN:** `{pin}`",
-        "mgr_pin_hint": "Switch to the «Manager» tab and enter the PIN above to explore financial KPIs, CSV export, and the master report.",
-        "feats_title": "#### ✨ Newly Added Information & Features:",
+        "mgr_pin_hint": "Switch to the «Manager» tab and enter the PIN above to explore financial KPIs, net profit tracking, CSV export, and the master report.",
+        "feats_title": "#### ✨ Newly Added Operational Features:",
         "feats": [
-            "- **Fast Intake & History Detection:** Tracks expected delivery dates, quick fault tags, and auto-detects returning customers.",
-            "- **Pre-Delivery QA Checklist:** Verifies battery, display, audio, and network tests before billing handoff.",
-            "- **Smart 15% VAT Billing:** Calculates discounts, 15% VAT tax, and grand totals automatically on printable tax invoices.",
-            "- **Executive Analytics & Export:** Real-time revenue KPIs (Collected vs. Pending), technician workload charts, and 1-click CSV export.",
+            "- **Itemized Parts & Labor Billing:** Separates spare parts cost from labor fees to calculate net profit automatically in the Manager dashboard.",
+            "- **Delivery SLA Tracking:** Flags overdue and due-today devices across Reception, Maintenance, and Management.",
+            "- **One-Click WhatsApp Updates:** Generates ready-to-send intake and pickup/invoice messages for customers.",
+            "- **Returning Customer History & QA:** Detects repeat visits at intake and enforces quality checks before billing.",
         ],
     },
 }
@@ -885,7 +973,6 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-    /* فرض الوضع النهاري فقط (Light Mode Only) */
     :root, html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
         color-scheme: light !important;
     }}
@@ -949,7 +1036,6 @@ st.markdown(
         font-size: 13.5px;
     }}
 
-    /* تصميم التبويبات الحديثة (Modern Tabs) */
     div[data-testid="stTabs"] [data-baseweb="tab-list"] {{
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
@@ -983,9 +1069,7 @@ st.markdown(
     div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] span {{
         color: #ffffff !important;
     }}
-    div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
-        display: none !important;
-    }}
+    div[data-testid="stTabs"] [data-baseweb="tab-highlight"],
     div[data-testid="stTabs"] [data-baseweb="tab-border"] {{
         display: none !important;
     }}
@@ -1059,13 +1143,13 @@ st.markdown(
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }}
     div[data-testid="stMetricValue"] {{
-        font-size: 20px;
+        font-size: 19px;
         font-weight: 800;
         color: #1e1b4b !important;
     }}
     div[data-testid="stMetricLabel"] {{
         color: #64748b !important;
-        font-size: 12.5px;
+        font-size: 12px;
         font-weight: 600;
     }}
 
@@ -1121,6 +1205,9 @@ if not df_all.empty:
     df_all["pay_code"] = df_all["payment_status"].map(normalize_payment)
     df_all["stage_disp"] = df_all["stage_code"].map(t["stage_lbl"])
     df_all["pay_disp"] = df_all["pay_code"].map(t["pay_lbl"])
+    df_all["del_state"] = df_all.apply(
+        lambda r: get_delivery_state(r.get("expected_delivery"), r.get("pay_code")), axis=1
+    )
 
 if st.session_state.current_ticket_id and not df_all.empty:
     match_cur = df_all[df_all["ticket_id"] == st.session_state.current_ticket_id]
@@ -1145,7 +1232,6 @@ if st.session_state.flash_notice:
     st.success(st.session_state.flash_notice)
     st.session_state.flash_notice = ""
 
-# شريط التبويبات (Tabs) للأقسام
 tab_rec, tab_maint, tab_bill, tab_mgr, tab_about = st.tabs(t["dept_tabs"])
 
 # ==========================================
@@ -1178,6 +1264,12 @@ with tab_rec:
             ]
             if not prev_visits.empty:
                 st.info(t["returning_cust_alert"].format(cnt=len(prev_visits)))
+                with st.expander(t["returning_hist_title"]):
+                    for _, pv in prev_visits.iterrows():
+                        st.markdown(
+                            f"- **{pv['ticket_id']}** ({pv['ticket_date']}): {pv['device_type']} - {pv['brand']} | "
+                            f"_{pv['customer_issue']}_ → **{pv['repaired_text']}** (`{pv['cost_est']}`)"
+                        )
 
         lang_brands_map = DEVICE_BRANDS[st.session_state.lang]
         device_type_options = list(lang_brands_map.keys())
@@ -1204,9 +1296,7 @@ with tab_rec:
             with c_s:
                 spec_b = st.selectbox(t["stor_lbl"], t["stor_opts_pc"], key="rec_stor")
 
-        c_pr, c_dt, c_exp = st.columns(3)
-        with c_pr:
-            priority_level = st.selectbox(t["priority"], t["priorities"], key="rec_prio")
+        c_dt, c_exp = st.columns(2)
         with c_dt:
             ticket_date = st.date_input(t["rec_date"], datetime.now(), key="rec_date")
         with c_exp:
@@ -1245,8 +1335,9 @@ with tab_rec:
                     device_type, brand, device_specs, customer_issue, repaired_text,
                     tech_notes, priority, decision, stage, payment_status, payment_method,
                     ticket_date, technician_name, cost_est, status_history,
-                    expected_delivery, discount_val, vat_included, qa_checks
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    expected_delivery, discount_val, vat_included, qa_checks,
+                    parts_cost, labor_cost
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 active_new_id,
                 customer_name.strip(),
@@ -1259,7 +1350,7 @@ with tab_rec:
                 issue_val,
                 t["repaired_empty_msg"],
                 "",
-                priority_level,
+                "",
                 "Pending",
                 next_stage,
                 "Unpaid",
@@ -1272,6 +1363,8 @@ with tab_rec:
                 "0",
                 "1",
                 "[]",
+                "0",
+                "0",
             ))
             conn.commit()
 
@@ -1336,7 +1429,12 @@ with tab_rec:
                 rec_def = rec_ids.index(st.session_state.current_ticket_id)
             picked_rec_id = st.selectbox(t["track_pick"], rec_ids, index=rec_def, key="rec_pick_track")
             r_row = track_df[track_df["ticket_id"] == picked_rec_id].iloc[0].to_dict()
-            r_row["stage_disp"] = track_df[track_df["ticket_id"] == picked_rec_id].iloc[0]["stage_disp"]
+
+            del_st = get_delivery_state(r_row.get("expected_delivery"), r_row.get("pay_code"))
+            if del_st == "overdue":
+                st.error(t["overdue_badge"].format(exp=r_row.get("expected_delivery", "-")))
+            elif del_st == "today":
+                st.warning(t["due_today_badge"].format(exp=r_row.get("expected_delivery", "-")))
 
             tc1, tc2 = st.columns(2)
             with tc1:
@@ -1355,6 +1453,16 @@ with tab_rec:
                     is_rtl=(st.session_state.lang == "ar"),
                     mode="tracking",
                 )
+
+            with st.expander(t["wa_rec_title"], expanded=False):
+                wa_rec_msg = t["wa_rec_template"].format(
+                    cust=r_row.get("customer_name", "-"),
+                    dev=f"{r_row.get('device_type', '-')} - {r_row.get('brand', '-')}",
+                    tid=r_row.get("ticket_id", "-"),
+                    exp=r_row.get("expected_delivery") or "-",
+                )
+                st.code(wa_rec_msg, language=None)
+                st.link_button(t["wa_open_btn"], build_whatsapp_url(r_row.get("customer_phone"), wa_rec_msg), use_container_width=True)
 
             with st.container(border=True):
                 st.markdown(f"**{t['timeline_title']}**")
@@ -1383,11 +1491,17 @@ with tab_maint:
 
         def fmt_maint(tid):
             r = maint_df[maint_df["ticket_id"] == tid].iloc[0]
-            return f"{r['ticket_id']} | {r['customer_name']} — {r['device_type']} ({r['brand']})"
+            flag = "⏰ " if r.get("del_state") == "overdue" else ""
+            return f"{flag}{r['ticket_id']} | {r['customer_name']} — {r['device_type']} ({r['brand']})"
 
         chosen_id = st.selectbox(t["pick_ticket_maint"], ticket_ids, index=default_idx, format_func=fmt_maint, key="maint_sel_tid")
         st.session_state.current_ticket_id = chosen_id
         row = maint_df[maint_df["ticket_id"] == chosen_id].iloc[0]
+
+        if row.get("del_state") == "overdue":
+            st.error(t["overdue_badge"].format(exp=row.get("expected_delivery", "-")))
+        elif row.get("del_state") == "today":
+            st.warning(t["due_today_badge"].format(exp=row.get("expected_delivery", "-")))
 
         with st.container(border=True):
             st.write(
@@ -1433,9 +1547,29 @@ with tab_maint:
                 dec_idx = t["decision_opts"].index(row.get("decision"))
             decision_val = st.selectbox(t["decision_lbl"], t["decision_opts"], index=dec_idx, key=f"m_dec_{chosen_id}")
 
-            cur_cost = str(row.get("cost_est", ""))
-            default_cost_val = "150 SAR" if (not cur_cost or cur_cost == "0 SAR") else cur_cost
-            est_cost_input = st.text_input(t["est_cost_lbl"], value=default_cost_val, key=f"m_cost_{chosen_id}")
+            existing_parts = parse_sar_amount(row.get("parts_cost"))
+            existing_labor = parse_sar_amount(row.get("labor_cost"))
+            if existing_parts == 0 and existing_labor == 0:
+                fallback_base = parse_sar_amount(row.get("cost_est"))
+                existing_labor = fallback_base if fallback_base > 0 else 100.0
+
+            c_p, c_l = st.columns(2)
+            with c_p:
+                parts_in = st.text_input(
+                    t["parts_cost_lbl"],
+                    value=str(int(existing_parts) if existing_parts % 1 == 0 else existing_parts),
+                    key=f"m_parts_{chosen_id}",
+                )
+            with c_l:
+                labor_in = st.text_input(
+                    t["labor_cost_lbl"],
+                    value=str(int(existing_labor) if existing_labor % 1 == 0 else existing_labor),
+                    key=f"m_labor_{chosen_id}",
+                )
+
+            p_num, l_num, sub_num, _, _, _ = compute_billing_totals(parts_in, labor_in, "0", False)
+            st.caption(t["base_sub_preview"].format(sub=format_sar(sub_num)))
+
             tech_person = st.text_input(t["tech_lbl"], value=str(row.get("technician_name") or "فهد المطيري"), key=f"m_tech_{chosen_id}")
             tech_notes = st.text_area(t["tech_notes_lbl"], value=str(row.get("tech_notes") or ""), key=f"m_notes_{chosen_id}")
             send_to_billing = st.checkbox(t["send_bill"], value=True, key=f"m_bill_{chosen_id}")
@@ -1447,17 +1581,18 @@ with tab_maint:
                     if "[QA:" not in rep_final:
                         rep_final = f"{rep_final}{qa_summary}"
                 new_stage = "Billing" if send_to_billing else "Maintenance"
+                base_cost_str = format_sar(sub_num)
                 upd_hist = append_history(
                     row.get("status_history", "[]"),
                     t["depts"][1],
-                    f"الفني ({tech_person.strip()}): {rep_final[:45]} -> {t['stage_lbl'][new_stage]}"
+                    f"الفني ({tech_person.strip()}): {rep_final[:45]} | التكلفة: {base_cost_str} -> {t['stage_lbl'][new_stage]}"
                 )
 
                 cursor.execute("""
                     UPDATE tickets
                     SET repaired_text = ?, tech_notes = ?, decision = ?,
                         stage = ?, technician_name = ?, cost_est = ?,
-                        qa_checks = ?, status_history = ?
+                        parts_cost = ?, labor_cost = ?, qa_checks = ?, status_history = ?
                     WHERE ticket_id = ?
                 """, (
                     rep_final,
@@ -1465,7 +1600,9 @@ with tab_maint:
                     decision_val,
                     new_stage,
                     tech_person.strip(),
-                    est_cost_input.strip(),
+                    base_cost_str,
+                    str(p_num),
+                    str(l_num),
                     json.dumps(qa_selected, ensure_ascii=False),
                     upd_hist,
                     chosen_id,
@@ -1517,28 +1654,26 @@ with tab_bill:
                 disp_bill = filtered_bill.rename(columns={
                     "ticket_id": "رقم التذكرة",
                     "customer_name": "اسم العميل",
-                    "customer_issue": "مشكلة الجهاز",
                     "repaired_text": "ما عمله الفني",
                     "cost_est": "الإجمالي",
                     "pay_disp": "حالة الدفع",
                     "payment_method": "طريقة الدفع",
                 })
                 st.dataframe(
-                    disp_bill[["رقم التذكرة", "اسم العميل", "مشكلة الجهاز", "ما عمله الفني", "الإجمالي", "حالة الدفع", "طريقة الدفع"]],
+                    disp_bill[["رقم التذكرة", "اسم العميل", "ما عمله الفني", "الإجمالي", "حالة الدفع", "طريقة الدفع"]],
                     use_container_width=True,
                 )
             else:
                 disp_bill = filtered_bill.rename(columns={
                     "ticket_id": "Ticket ID",
                     "customer_name": "Customer",
-                    "customer_issue": "Reported Issue",
                     "repaired_text": "Technician Work",
                     "cost_est": "Total",
                     "pay_disp": "Payment",
                     "payment_method": "Method",
                 })
                 st.dataframe(
-                    disp_bill[["Ticket ID", "Customer", "Reported Issue", "Technician Work", "Total", "Payment", "Method"]],
+                    disp_bill[["Ticket ID", "Customer", "Technician Work", "Total", "Payment", "Method"]],
                     use_container_width=True,
                 )
 
@@ -1558,11 +1693,28 @@ with tab_bill:
             st.session_state.current_ticket_id = bill_id
             brow = billing_pool[billing_pool["ticket_id"] == bill_id].iloc[0]
 
-            c_cost, c_disc, c_pay, c_meth = st.columns(4)
-            with c_cost:
-                base_cost_in = st.text_input(t["final_cost"], value=str(brow.get("cost_est") or "0 SAR"), key=f"b_cost_{bill_id}")
+            raw_parts = parse_sar_amount(brow.get("parts_cost"))
+            raw_labor = parse_sar_amount(brow.get("labor_cost"))
+            if raw_parts == 0 and raw_labor == 0:
+                raw_labor = parse_sar_amount(brow.get("cost_est"))
+
+            c_pt, c_lb, c_disc = st.columns(3)
+            with c_pt:
+                b_parts_in = st.text_input(
+                    t["parts_bill_lbl"],
+                    value=str(int(raw_parts) if raw_parts % 1 == 0 else raw_parts),
+                    key=f"b_parts_{bill_id}",
+                )
+            with c_lb:
+                b_labor_in = st.text_input(
+                    t["labor_bill_lbl"],
+                    value=str(int(raw_labor) if raw_labor % 1 == 0 else raw_labor),
+                    key=f"b_labor_{bill_id}",
+                )
             with c_disc:
                 disc_in = st.text_input(t["discount_lbl"], value=str(brow.get("discount_val") or "0"), key=f"b_disc_{bill_id}")
+
+            c_pay, c_meth = st.columns(2)
             with c_pay:
                 pay_default_idx = 1 if brow.get("pay_code") == "Paid" else 0
                 new_pay_lbl = st.selectbox(t["pay_status"], t["pay_opts"], index=pay_default_idx, key=f"b_pay_{bill_id}")
@@ -1574,11 +1726,12 @@ with tab_bill:
                 new_method = st.selectbox(t["pay_method_lbl"], t["pay_methods"], index=meth_idx, key=f"b_meth_{bill_id}")
 
             apply_vat = st.checkbox(t["vat_chk_lbl"], value=(str(brow.get("vat_included", "1")) == "1"), key=f"b_vat_{bill_id}")
-            sub_v, disc_v, vat_v, grand_v = compute_billing_totals(base_cost_in, disc_in, apply_vat)
+            parts_v, labor_v, sub_v, disc_v, vat_v, grand_v = compute_billing_totals(b_parts_in, b_labor_in, disc_in, apply_vat)
             final_total_str = format_sar(grand_v)
 
             st.info(
-                f"**المبلغ الأساسي:** `{format_sar(sub_v)}` &nbsp;|&nbsp; "
+                f"**قطع الغيار:** `{format_sar(parts_v)}` &nbsp;|&nbsp; "
+                f"**أجور الصيانة:** `{format_sar(labor_v)}` &nbsp;|&nbsp; "
                 f"**الخصم:** `{format_sar(disc_v)}` &nbsp;|&nbsp; "
                 f"**ضريبة 15%:** `{format_sar(vat_v)}` &nbsp;|&nbsp; "
                 f"**الإجمالي النهائي:** `{final_total_str}`"
@@ -1595,11 +1748,13 @@ with tab_bill:
                 )
                 cursor.execute("""
                     UPDATE tickets
-                    SET cost_est = ?, discount_val = ?, vat_included = ?,
+                    SET cost_est = ?, parts_cost = ?, labor_cost = ?, discount_val = ?, vat_included = ?,
                         payment_status = ?, payment_method = ?, stage = ?, status_history = ?
                     WHERE ticket_id = ?
                 """, (
                     final_total_str,
+                    str(parts_v),
+                    str(labor_v),
                     str(disc_v),
                     "1" if apply_vat else "0",
                     new_pay_db,
@@ -1623,6 +1778,18 @@ with tab_bill:
                     st.session_state.show_invoice_panel = False
                     st.rerun()
 
+        with st.expander(t["wa_bill_title"], expanded=False):
+            wa_bill_msg = t["wa_bill_template"].format(
+                cust=brow.get("customer_name", "-"),
+                dev=f"{brow.get('device_type', '-')} - {brow.get('brand', '-')}",
+                tid=brow.get("ticket_id", "-"),
+                rep=brow.get("repaired_text", "-"),
+                total=final_total_str,
+                pay=new_pay_lbl,
+            )
+            st.code(wa_bill_msg, language=None)
+            st.link_button(t["wa_open_btn"], build_whatsapp_url(brow.get("customer_phone"), wa_bill_msg), use_container_width=True)
+
         if st.session_state.show_invoice_panel:
             render_unified_document_card(
                 brow.to_dict(),
@@ -1633,7 +1800,8 @@ with tab_bill:
                 method_label=new_method,
                 final_amount=final_total_str,
                 is_paid=(new_pay_db == "Paid"),
-                subtotal_str=format_sar(sub_v),
+                parts_str=format_sar(parts_v),
+                labor_str=format_sar(labor_v),
                 discount_str=format_sar(disc_v),
                 vat_str=format_sar(vat_v),
             )
@@ -1672,14 +1840,22 @@ with tab_mgr:
             collected_rev_all = sum(
                 parse_sar_amount(r["cost_est"]) for _, r in df_all.iterrows() if r.get("pay_code") == "Paid"
             )
+            total_parts_all = sum(parse_sar_amount(x) for x in df_all["parts_cost"])
+            paid_parts_all = sum(
+                parse_sar_amount(r["parts_cost"]) for _, r in df_all.iterrows() if r.get("pay_code") == "Paid"
+            )
+            net_profit_collected = max(0.0, collected_rev_all - paid_parts_all)
+            overdue_cnt = len(df_all[df_all["del_state"] == "overdue"])
 
-            m1, m2 = st.columns(2)
+            m1, m2, m3 = st.columns(3)
             m1.metric(t["m_total"], len(df_all))
-            m2.metric(t["m_urgent"], len(df_all[df_all["priority"].isin(["Urgent", "عاجلة"])]))
-
-            m3, m4 = st.columns(2)
+            m2.metric(t["m_overdue"], overdue_cnt)
             m3.metric(t["m_total_rev"], format_sar(total_rev_all))
+
+            m4, m5, m6 = st.columns(3)
             m4.metric(t["m_collected_rev"], format_sar(collected_rev_all))
+            m5.metric(t["m_parts_total"], format_sar(total_parts_all))
+            m6.metric(t["m_net_profit"], format_sar(net_profit_collected))
 
             repeated_sn = df_all["device_sn"].value_counts()
             repeated_sn = repeated_sn[repeated_sn > 1]
@@ -1709,7 +1885,8 @@ with tab_mgr:
                         st.rerun()
                 with ac_b3:
                     csv_export = df_all.drop(
-                        columns=["stage_code", "pay_code", "stage_disp", "pay_disp"], errors="ignore"
+                        columns=["stage_code", "pay_code", "stage_disp", "pay_disp", "del_state", "priority", "accessories", "device_passcode"],
+                        errors="ignore",
                     ).to_csv(index=False).encode("utf-8-sig")
                     st.download_button(
                         label=t["mgr_export_csv"],
@@ -1760,7 +1937,7 @@ with tab_mgr:
                 with ec2:
                     ed_staff = st.text_input(t["rec_staff"], value=str(erow.get("reception_staff") or ""), key=f"ed_staff_{ek}")
                     ed_tech = st.text_input(t["tech_lbl"], value=str(erow.get("technician_name") or "فهد المطيري"), key=f"ed_tech_{ek}")
-                    ed_prio = st.text_input(t["priority"], value=str(erow.get("priority") or "متوسطة"), key=f"ed_prio_{ek}")
+                    ed_specs = st.text_input(t["mgr_specs_lbl"], value=str(erow.get("device_specs") or ""), key=f"ed_specs_{ek}")
 
                 ec3, ec4, ec5 = st.columns(3)
                 with ec3:
@@ -1777,7 +1954,6 @@ with tab_mgr:
                     ed_pay_lbl = st.selectbox(t["pay_status"], t["pay_opts"], index=pay_idx_now, key=f"ed_pay_{ek}")
                     ed_pay_db = "Paid" if ed_pay_lbl == t["pay_opts"][1] else "Unpaid"
 
-                ed_specs = st.text_input(t["mgr_specs_lbl"], value=str(erow.get("device_specs") or ""), key=f"ed_specs_{ek}")
                 ed_issue = st.text_input(t["init_note"], value=str(erow.get("customer_issue") or ""), key=f"ed_issue_{ek}")
                 ed_rep = st.text_input(t["mgr_rep_lbl"], value=str(erow.get("repaired_text") or ""), key=f"ed_rep_{ek}")
                 ed_dec = st.text_input(t["mgr_decision_lbl"], value=str(erow.get("decision") or ""), key=f"ed_dec_{ek}")
@@ -1793,7 +1969,7 @@ with tab_mgr:
                         UPDATE tickets
                         SET customer_name = ?, reception_staff = ?, customer_phone = ?,
                             device_sn = ?, device_specs = ?, customer_issue = ?,
-                            repaired_text = ?, priority = ?, decision = ?, stage = ?,
+                            repaired_text = ?, decision = ?, stage = ?,
                             payment_status = ?, technician_name = ?, cost_est = ?,
                             tech_notes = ?, status_history = ?
                         WHERE ticket_id = ?
@@ -1805,7 +1981,6 @@ with tab_mgr:
                         ed_specs.strip(),
                         ed_issue.strip(),
                         ed_rep.strip(),
-                        ed_prio.strip(),
                         ed_dec.strip(),
                         ed_stage_db,
                         ed_pay_db,
@@ -1831,7 +2006,6 @@ with tab_mgr:
                 preview_row["device_specs"] = ed_specs.strip()
                 preview_row["customer_issue"] = ed_issue.strip()
                 preview_row["repaired_text"] = ed_rep.strip()
-                preview_row["priority"] = ed_prio.strip()
 
                 mc1, mc2 = st.columns(2)
                 with mc1:
@@ -1888,8 +2062,9 @@ with tab_mgr:
                             device_type, brand, device_specs, customer_issue, repaired_text,
                             tech_notes, priority, decision, stage, payment_status, payment_method,
                             ticket_date, technician_name, cost_est, status_history,
-                            expected_delivery, discount_val, vat_included, qa_checks
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            expected_delivery, discount_val, vat_included, qa_checks,
+                            parts_cost, labor_cost
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         new_mgr_tid,
                         add_cust.strip(),
@@ -1902,7 +2077,7 @@ with tab_mgr:
                         add_issue.strip(),
                         t["repaired_empty_msg"],
                         "Created from Manager dashboard.",
-                        "متوسطة",
+                        "",
                         add_dec.strip(),
                         add_stage_db,
                         "Unpaid",
@@ -1915,6 +2090,8 @@ with tab_mgr:
                         "0",
                         "1",
                         "[]",
+                        "0",
+                        str(parse_sar_amount(add_cost)),
                     ))
                     conn.commit()
                     st.session_state.current_ticket_id = new_mgr_tid
@@ -1944,7 +2121,10 @@ with tab_mgr:
                 mgr_df = mgr_df[mgr_df["pay_disp"] == mgr_pay]
 
             st.dataframe(
-                mgr_df.drop(columns=["stage_code", "pay_code", "stage_disp", "pay_disp"], errors="ignore"),
+                mgr_df.drop(
+                    columns=["stage_code", "pay_code", "stage_disp", "pay_disp", "del_state", "priority", "accessories", "device_passcode"],
+                    errors="ignore",
+                ),
                 use_container_width=True,
             )
 
