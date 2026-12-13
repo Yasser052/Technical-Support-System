@@ -89,7 +89,12 @@ This system provides a practical solution that ensures:
 ## 📂 Project Structure
 
 ```text
-├── app.py                              # Main Streamlit application (UI, DB, Logic, Invoices)
-├── enterprise_helpdesk_lena_fix_v1.db  # Auto-generated SQLite database on first run
-└── README.md                           # Project documentation
+├── .devcontainer/
+│   └── devcontainer.json                 # GitHub Codespaces environment config
+├── .streamlit/
+│   └── config.toml                       # Streamlit theme and server configuration
+├── app.py                                # Main Streamlit application (UI, DB, Logic, Invoices)
+├── requirements.txt                      # Python dependencies
+├── enterprise_helpdesk_lena_fix_v1.db    # Auto-generated SQLite database on first run
+└── README.md                             # Project documentation
 ```
