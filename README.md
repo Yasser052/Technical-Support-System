@@ -1,7 +1,21 @@
-# 🏢 Enterprise IT Helpdesk & Maintenance Management System
+# 🏢 Maintenance and Technical Support Centers Management System
 ### نظام إدارة مراكز الصيانة والدعم الفني
 
 An end-to-end IT Helpdesk & Maintenance Operations Management Platform built with **Python**, **Streamlit**, and **SQLite**. It connects all center departments (**Reception, Maintenance, Billing, and Management**) into a unified digital workflow—starting from device intake and tracking receipt generation, through technical diagnosis and Quality Assurance (QA), to **15% VAT** tax invoicing and financial analytics.
+
+---
+
+## 📑 Table of Contents
+
+- [🎯 Project Idea & Problem Solved](#project-idea--problem-solved)
+- [🔄 System Workflow](#system-workflow)
+- [⚙️ Core Modules & Features](#core-modules--features)
+  - [1️⃣ Reception](#1-reception)
+  - [2️⃣ Maintenance](#2-maintenance)
+  - [3️⃣ Billing](#3-billing)
+  - [4️⃣ Manager Dashboard](#4-manager-dashboard)
+- [🛠️ Tech Stack](#tech-stack)
+- [📂 Project Structure](#project-structure)
 
 ---
 
@@ -69,3 +83,4 @@ This system provides a practical solution that ensures:
 ├── app.py                              # Main Streamlit application (UI, DB, Logic, Invoices)
 ├── enterprise_helpdesk_lena_fix_v1.db  # Auto-generated SQLite database on first run
 └── README.md                           # Project documentation
+```
