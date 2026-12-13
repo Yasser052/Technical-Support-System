@@ -7,18 +7,19 @@ An end-to-end IT Helpdesk & Maintenance Operations Management Platform built wit
 
 ## 📑 Table of Contents
 
-- [🎯 Project Idea & Problem Solved](#project-idea--problem-solved)
+- [🎯 Project Idea & Problem Solved](#project-idea)
 - [🔄 System Workflow](#system-workflow)
-- [⚙️ Core Modules & Features](#core-modules--features)
-  - [1️⃣ Reception](#1-reception)
-  - [2️⃣ Maintenance](#2-maintenance)
-  - [3️⃣ Billing](#3-billing)
-  - [4️⃣ Manager Dashboard](#4-manager-dashboard)
+- [⚙️ Core Modules & Features](#core-modules)
+  - [1️⃣ Reception](#reception)
+  - [2️⃣ Maintenance](#maintenance)
+  - [3️⃣ Billing](#billing)
+  - [4️⃣ Manager Dashboard](#manager-dashboard)
 - [🛠️ Tech Stack](#tech-stack)
 - [📂 Project Structure](#project-structure)
 
 ---
 
+<a id="project-idea"></a>
 ## 🎯 Project Idea & Problem Solved
 
 Traditional maintenance centers suffer from fragmented data across paper logs and disconnected files, leading to lost fault details, delayed device deliveries, and difficulty tracking payments and invoices.
@@ -31,6 +32,7 @@ This system provides a practical solution that ensures:
 
 ---
 
+<a id="system-workflow"></a>
 ## 🔄 System Workflow
 
 1. **Reception (`الاستقبال`)** → Registers customer/device details, checks returning history via Mobile/Serial Number, sets expected delivery date, and issues a printable **Tracking Receipt**.
@@ -40,23 +42,28 @@ This system provides a practical solution that ensures:
 
 ---
 
+<a id="core-modules"></a>
 ## ⚙️ Core Modules & Features
 
+<a id="reception"></a>
 ### 1️⃣ Reception
 - Records customer info, receptionist name, device type, brand, specifications, and `S/N / IMEI`.
 - **Returning Customer Auto-Detection:** Alerts staff automatically if previous visits exist under the same phone or serial number.
 - Quick fault tags (**Quick Fault Tags**) with direct technician assignment and routing to Maintenance.
 
+<a id="maintenance"></a>
 ### 2️⃣ Maintenance
 - Displays full intake context and reported device issues.
 - **Pre-Delivery QA Checklist:** Verifies battery & charging, screen & touch, camera & audio, network/Wi-Fi, and device sanitization.
 - Documents repair work and forwards tickets directly to Billing.
 
+<a id="billing"></a>
 ### 3️⃣ Billing
 - Real-time KPI summary (Total Invoices, Paid, Unpaid, Total Value).
 - **Smart Tax Calculator:** Computes subtotal, discount, `15% VAT`, and grand total automatically.
 - Generates print-ready **Service Tax Invoices**.
 
+<a id="manager-dashboard"></a>
 ### 4️⃣ Manager Dashboard
 - Protected by an access PIN (`MGR-2026`).
 - **Financial KPIs:** Total tickets, urgent tickets, total billed value, and collected revenue.
@@ -66,6 +73,7 @@ This system provides a practical solution that ensures:
 
 ---
 
+<a id="tech-stack"></a>
 ## 🛠️ Tech Stack
 
 | Layer | Technologies |
@@ -77,6 +85,7 @@ This system provides a practical solution that ensures:
 
 ---
 
+<a id="project-structure"></a>
 ## 📂 Project Structure
 
 ```text
