@@ -1,83 +1,52 @@
-# 🏢 Maintenance and Technical Support Centers Management System
+# 🏢 Maintenance & Technical Support Centers Management System
 ### نظام إدارة مراكز الصيانة والدعم الفني
+
 ### 🌐 عرض حي وتجربة النظام (Live Demo)
-🔗 **[اضغط هنا لتجربة النظام مباشرة](https://technical-support-system1.streamlit.app)**
-* **رمز دخول لوحة المدير للتجربة:** `MGR-2026` 
-
-An end-to-end IT Helpdesk & Maintenance Operations Management Platform built with **Python**, **Streamlit**, and **SQLite**. It connects all center departments (**Reception, Maintenance, Billing, and Management**) into a unified digital workflow—starting from device intake and tracking receipt generation, through technical diagnosis and Quality Assurance (QA), to **15% VAT** tax invoicing and financial analytics.
+🔗 **[اضغط هنا لتجربة النظام مباشرة](ضع_الرابط_هنا)**  
+🔑 **رمز دخول لوحة المدير للتجربة:** `MGR-2026`
 
 ---
 
-## 📑 Table of Contents
-
-- [🎯 Project Idea & Problem Solved](#project-idea)
-- [🔄 System Workflow](#system-workflow)
-- [⚙️ Core Modules & Features](#core-modules)
-  - [1️⃣ Reception](#reception)
-  - [2️⃣ Maintenance](#maintenance)
-  - [3️⃣ Billing](#billing)
-  - [4️⃣ Manager Dashboard](#manager-dashboard)
-- [🛠️ Tech Stack](#tech-stack)
-- [📂 Project Structure](#project-structure)
+An end-to-end IT Helpdesk & Maintenance Operations Management Platform built with **Python, Streamlit, and SQLite**. It connects **Reception → Maintenance → Billing → Management** into a single digital workflow—from device intake and tracking receipts to QA checklists, 15% VAT tax invoicing, WhatsApp customer updates, and net profit analytics.
 
 ---
 
-<a id="project-idea"></a>
-## 🎯 Project Idea & Problem Solved
+### 🎯 Project Idea & Problem Solved
 
-Traditional maintenance centers suffer from fragmented data across paper logs and disconnected files, leading to lost fault details, delayed device deliveries, and difficulty tracking payments and invoices.
+Traditional maintenance centers struggle with fragmented paper logs, lost fault details, manual tax calculations, and missed delivery deadlines. This system solves these challenges through:
 
-This system provides a practical solution that ensures:
-- **Unified Ticket ID (`TK-XXXXX`):** Accompanies the device across all departments without duplicate data entry.
-- **Timestamped Audit Log:** Documents every action or update made to the device along with the timestamp and responsible department.
-- **Accurate Tax Invoicing (`15% VAT`):** Automatically calculates discounts and taxes, generating print-ready HTML/CSS documents.
-- **Bilingual Interface (`Arabic / English`):** Full directional support (`RTL / LTR`) and a responsive layout for desktop and mobile devices.
+* **Unified Ticket Lifecycle (`TK-XXXXX`):** One tracking ID follows the device across all departments with zero duplicate data entry.
+* **Timestamped Audit Log:** Automatically records every status change, responsible department, and action timestamp.
+* **Automated 15% VAT Tax Invoicing:** Separates spare parts from labor fees, applies discounts and VAT, and generates print-ready HTML/CSS documents.
+* **Bilingual UI (Arabic / English):** Instant switching with full directional layout support (`RTL` / `LTR`).
 
 ---
 
-<a id="system-workflow"></a>
-## 🔄 System Workflow
+### ⚙️ Core Modules & Workflow
 
-1. **Reception (`الاستقبال`)** → Registers customer/device details, checks returning history via Mobile/Serial Number, sets expected delivery date, and issues a printable **Tracking Receipt**.
-2. **Maintenance (`الصيانة`)** → Reviews intake details, logs technical repairs/replaced parts, completes the **Pre-Delivery QA Checklist**, and sets base repair costs.
-3. **Billing (`الحساب`)** → Applies discounts and **15% VAT**, records payment status/method (`Mada`, `Cash`, `Card`, `Bank Transfer`), and generates a printable **Service Tax Invoice** (with 30-day warranty).
-4. **Manager Dashboard (`المدير`)** → PIN-protected executive analytics for revenue KPIs, technician output, repeated device alerts, master financial reporting, and **CSV** export.
+**1️⃣ Reception (`الاستقبال`)**
+* Registers customer info, device specifications, serial number/IMEI, and expected delivery date.
+* **Returning Customer Auto-Detection:** Alerts staff immediately if previous visits exist under the same phone or serial number.
+* Provides quick fault tags, direct technician assignment, printable tracking receipts, and one-click WhatsApp confirmation messages.
 
----
+**2️⃣ Maintenance (`الصيانة`)**
+* Displays complete intake history and reported issues.
+* **Pre-Delivery QA Checklist:** Verifies battery/charging, display/touch, camera/audio, Wi-Fi/network, and device sanitization.
+* Separates **Spare Parts Cost** from **Labor Fees** before forwarding tickets to Billing.
 
-<a id="core-modules"></a>
-## ⚙️ Core Modules & Features
+**3️⃣ Billing (`الحساب`)**
+* Real-time summary cards (Total Invoices, Paid, Unpaid, Total Value).
+* **Smart Tax Calculator:** Computes subtotal, discount, 15% VAT, and grand total automatically across multiple payment methods (Mada, Cash, Card, Bank Transfer).
+* Generates print-ready **Service Tax Invoices** (with a 30-day warranty) and ready-to-send WhatsApp pickup notices.
 
-<a id="reception"></a>
-### 1️⃣ Reception
-- Records customer info, receptionist name, device type, brand, specifications, and `S/N / IMEI`.
-- **Returning Customer Auto-Detection:** Alerts staff automatically if previous visits exist under the same phone or serial number.
-- Quick fault tags (**Quick Fault Tags**) with direct technician assignment and routing to Maintenance.
-
-<a id="maintenance"></a>
-### 2️⃣ Maintenance
-- Displays full intake context and reported device issues.
-- **Pre-Delivery QA Checklist:** Verifies battery & charging, screen & touch, camera & audio, network/Wi-Fi, and device sanitization.
-- Documents repair work and forwards tickets directly to Billing.
-
-<a id="billing"></a>
-### 3️⃣ Billing
-- Real-time KPI summary (Total Invoices, Paid, Unpaid, Total Value).
-- **Smart Tax Calculator:** Computes subtotal, discount, `15% VAT`, and grand total automatically.
-- Generates print-ready **Service Tax Invoices**.
-
-<a id="manager-dashboard"></a>
-### 4️⃣ Manager Dashboard
-- Protected by an access PIN (`MGR-2026`).
-- **Financial KPIs:** Total tickets, urgent tickets, total billed value, and collected revenue.
-- **Repeated Device Alerts:** Flags recurring serial numbers.
-- Interactive bar charts for workload distribution and technician productivity.
-- Full CRUD control (Create, Read, Update, Route, Delete) and one-click **UTF-8 CSV** export.
+**4️⃣ Manager Dashboard (`المدير`)**
+* **PIN-Protected Executive View** with financial KPIs: Total Billed Value, Collected Revenue, Parts Cost, and **Collected Net Profit**.
+* **SLA & Repeat Alerts:** Flags overdue deliveries and recurring serial numbers.
+* Interactive bar charts for department workload and technician productivity, full CRUD ticket management, master financial statement, and UTF-8 CSV export.
 
 ---
 
-<a id="tech-stack"></a>
-## 🛠️ Tech Stack
+### 🛠️ Tech Stack
 
 | Layer | Technologies |
 | :--- | :--- |
@@ -88,16 +57,10 @@ This system provides a practical solution that ensures:
 
 ---
 
-<a id="project-structure"></a>
-## 📂 Project Structure
+### 📂 Project Structure
 
 ```text
-├── .devcontainer/
-│   └── devcontainer.json                 # GitHub Codespaces environment config
-├── .streamlit/
-│   └── config.toml                       # Streamlit theme and server configuration
-├── app.py                                # Main Streamlit application (UI, DB, Logic, Invoices)
-├── requirements.txt                      # Python dependencies
-├── enterprise_helpdesk_lena_fix_v1.db    # Auto-generated SQLite database on first run
-└── README.md                             # Project documentation
-```
+Technical-Support-System/
+├── app.py              # Main Streamlit application & database logic
+├── requirements.txt    # Python dependencies (streamlit, pandas)
+└── README.md           # Project documentation
