@@ -1,6 +1,4 @@
 # 🏢 نظام إدارة مراكز الصيانة والدعم الفني<div dir="rtl">
-
-# 🏢 نظام إدارة مراكز الصيانة والدعم الفني
 ### Maintenance & Technical Support Centers Management System
 
 ### 🌐 عرض حي وتجربة النظام (Live Demo)
