@@ -1,7 +1,7 @@
 # 🏢 Maintenance and Technical Support Centers Management System
 ### نظام إدارة مراكز الصيانة والدعم الفني
 ### 🌐 عرض حي وتجربة النظام (Live Demo)
-🔗 **[اضغط هنا لتجربة النظام مباشرة](ضعhttps://technical-support-system1.streamlit.app)**
+🔗 **[اضغط هنا لتجربة النظام مباشرة](https://technical-support-system1.streamlit.app)**
 * **رمز دخول لوحة المدير للتجربة:** `MGR-2026` 
 
 An end-to-end IT Helpdesk & Maintenance Operations Management Platform built with **Python**, **Streamlit**, and **SQLite**. It connects all center departments (**Reception, Maintenance, Billing, and Management**) into a unified digital workflow—starting from device intake and tracking receipt generation, through technical diagnosis and Quality Assurance (QA), to **15% VAT** tax invoicing and financial analytics.
