@@ -263,6 +263,7 @@ def normalize_sn_key(sn_str):
     return "" if cleaned in {"", "SN"} else cleaned
 
 
+@st.cache_data(max_entries=2048, show_spinner=False)
 def tr_val(val, lang):
     if val is None:
         return "-"
@@ -352,6 +353,7 @@ def detect_returning_tickets(df_records, cust_name, cust_phone, dev_sn, lang):
     return df_records.loc[matched_indices].copy(), sorted(reasons_set)
 
 
+@st.cache_data(max_entries=1024, show_spinner=False)
 def tr_history_item(item, lang):
     s = str(item or "")
     m = re.match(r"^(\[[^\]]+\])\s*([^:]+):\s*(.*)$", s)
@@ -398,62 +400,83 @@ def tr_history_item(item, lang):
     return f"{stamp} {actor_tr}: {body_tr}"
 
 
-conn = sqlite3.connect("enterprise_helpdesk_lena_fix_v1.db", check_same_thread=False)
-cursor = conn.cursor()
-
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS tickets (
-        ticket_id TEXT PRIMARY KEY,
-        customer_name TEXT,
-        reception_staff TEXT,
-        customer_phone TEXT,
-        device_sn TEXT,
-        device_type TEXT,
-        brand TEXT,
-        device_specs TEXT,
-        customer_issue TEXT,
-        repaired_text TEXT,
-        tech_notes TEXT,
-        priority TEXT,
-        decision TEXT,
-        stage TEXT,
-        payment_status TEXT,
-        payment_method TEXT,
-        ticket_date TEXT,
-        technician_name TEXT,
-        cost_est TEXT,
-        status_history TEXT
+@st.cache_resource
+def get_db_connection():
+    connection = sqlite3.connect(
+        "enterprise_helpdesk_lena_fix_v1.db",
+        timeout=30.0,
+        check_same_thread=False,
     )
-""")
-conn.commit()
+    connection.execute("PRAGMA journal_mode=WAL;")
+    connection.execute("PRAGMA synchronous=NORMAL;")
+    cur = connection.cursor()
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS tickets (
+            ticket_id TEXT PRIMARY KEY,
+            customer_name TEXT,
+            reception_staff TEXT,
+            customer_phone TEXT,
+            device_sn TEXT,
+            device_type TEXT,
+            brand TEXT,
+            device_specs TEXT,
+            customer_issue TEXT,
+            repaired_text TEXT,
+            tech_notes TEXT,
+            priority TEXT,
+            decision TEXT,
+            stage TEXT,
+            payment_status TEXT,
+            payment_method TEXT,
+            ticket_date TEXT,
+            technician_name TEXT,
+            cost_est TEXT,
+            status_history TEXT
+        )
+    """)
+    new_columns = {
+        "expected_delivery": "''",
+        "discount_val": "'0'",
+        "vat_included": "'1'",
+        "qa_checks": "'[]'",
+        "parts_cost": "'0'",
+        "labor_cost": "'0'",
+    }
+    cur.execute("PRAGMA table_info(tickets)")
+    existing_cols = {row[1] for row in cur.fetchall()}
+    for col_name, default_sql in new_columns.items():
+        if col_name not in existing_cols:
+            cur.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} TEXT DEFAULT {default_sql}")
+    connection.commit()
+    return connection
 
-NEW_COLUMNS = {
-    "expected_delivery": "''",
-    "discount_val": "'0'",
-    "vat_included": "'1'",
-    "qa_checks": "'[]'",
-    "parts_cost": "'0'",
-    "labor_cost": "'0'",
-}
-cursor.execute("PRAGMA table_info(tickets)")
-existing_cols = {row[1] for row in cursor.fetchall()}
-for col_name, default_sql in NEW_COLUMNS.items():
-    if col_name not in existing_cols:
-        cursor.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} TEXT DEFAULT {default_sql}")
-conn.commit()
+
+conn = get_db_connection()
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def fetch_all_tickets_df():
+    return pd.read_sql_query("SELECT * FROM tickets", conn)
+
+
+def invalidate_tickets_cache():
+    fetch_all_tickets_df.clear()
 
 
 def generate_unique_ticket_id():
+    cur = conn.cursor()
     while True:
         tid = f"TK-{random.randint(10000, 99999)}"
-        cursor.execute("SELECT 1 FROM tickets WHERE ticket_id = ?", (tid,))
-        if not cursor.fetchone():
+        cur.execute("SELECT 1 FROM tickets WHERE ticket_id = ?", (tid,))
+        if not cur.fetchone():
             return tid
 
 
 def parse_sar_amount(val_str):
     if val_str is None:
         return 0.0
+    if isinstance(val_str, (int, float)):
+        return float(val_str) if not pd.isna(val_str) else 0.0
     cleaned = re.sub(r"[^\d.]", "", normalize_digits(val_str).replace(",", ""))
     try:
         return float(cleaned) if cleaned else 0.0
@@ -464,23 +487,24 @@ def parse_sar_amount(val_str):
 def format_sar(num, lang=None):
     active_lang = lang or st.session_state.get("lang", "ar")
     unit = "ر.س" if active_lang == "ar" else "SAR"
-    return f"{num:,.2f} {unit}" if num % 1 != 0 else f"{int(num):,} {unit}"
+    val = round(float(num or 0.0), 2)
+    return f"{val:,.2f} {unit}" if val % 1 != 0 else f"{int(round(val)):,} {unit}"
 
 
 def format_currency_str(val_str, lang=None):
     active_lang = lang or st.session_state.get("lang", "ar")
-    if not val_str or str(val_str).strip() == "-":
+    if val_str is None or str(val_str).strip() == "-":
         return "-"
     amt = parse_sar_amount(val_str)
     return format_sar(amt, active_lang)
 
 
 def compute_billing_totals(parts_str="0", labor_str="0", discount_str="0", apply_vat=True):
-    parts_amt = parse_sar_amount(parts_str)
-    labor_amt = parse_sar_amount(labor_str)
+    parts_amt = max(0.0, parse_sar_amount(parts_str))
+    labor_amt = max(0.0, parse_sar_amount(labor_str))
     subtotal = round(parts_amt + labor_amt, 2)
-    discount = min(parse_sar_amount(discount_str), subtotal)
-    net_after_disc = max(0.0, subtotal - discount)
+    discount = min(max(0.0, parse_sar_amount(discount_str)), subtotal)
+    net_after_disc = round(max(0.0, subtotal - discount), 2)
     vat_amt = round(net_after_disc * 0.15, 2) if apply_vat else 0.0
     grand_total = round(net_after_disc + vat_amt, 2)
     return parts_amt, labor_amt, subtotal, discount, vat_amt, grand_total
@@ -678,6 +702,7 @@ def render_unified_document_card(
     labor_str="",
     discount_str="",
     vat_str="",
+    apply_vat_flag=True,
 ):
     direction = "rtl" if is_rtl else "ltr"
     lang = "ar" if is_rtl else "en"
@@ -702,7 +727,21 @@ def render_unified_document_card(
     issue_val = tr_val(row_dict.get("customer_issue", "-"), lang)
     rep_val = tr_val(row_dict.get("repaired_text", "-"), lang)
     meth_val = tr_val(method_label, lang)
-    final_amt_fmt = format_currency_str(final_amount, lang) if final_amount else format_sar(0, lang)
+
+    p_num = parse_sar_amount(parts_str) if parts_str else parse_sar_amount(row_dict.get("parts_cost"))
+    l_num = parse_sar_amount(labor_str) if labor_str else parse_sar_amount(row_dict.get("labor_cost"))
+    d_num = parse_sar_amount(discount_str) if discount_str else parse_sar_amount(row_dict.get("discount_val"))
+    _, _, _, d_calc, v_calc, grand_calc = compute_billing_totals(
+        str(p_num), str(l_num), str(d_num), apply_vat_flag
+    )
+
+    passed_final_num = parse_sar_amount(final_amount)
+    if (p_num > 0 or l_num > 0) and passed_final_num <= 0:
+        final_amt_fmt = format_sar(grand_calc, lang)
+        v_disp = format_sar(v_calc, lang)
+    else:
+        final_amt_fmt = format_sar(passed_final_num, lang) if final_amount else format_sar(grand_calc, lang)
+        v_disp = format_sar(parse_sar_amount(vat_str), lang) if vat_str else format_sar(v_calc, lang)
 
     if mode == "billing":
         doc_title = "فاتورة الصيانة والدفع الضريبية" if is_rtl else "Service Tax Invoice"
@@ -736,20 +775,17 @@ def render_unified_document_card(
             f'{e(rep_val)}</div>'
             f'</div>'
         )
-        tax_breakdown_html = ""
-        if parts_str or labor_str:
-            p_disp = format_currency_str(parts_str, lang) if parts_str else format_sar(0, lang)
-            l_disp = format_currency_str(labor_str, lang) if labor_str else format_sar(0, lang)
-            d_disp = format_currency_str(discount_str, lang) if discount_str else format_sar(0, lang)
-            v_disp = format_currency_str(vat_str, lang) if vat_str else format_sar(0, lang)
-            tax_breakdown_html = (
-                f'<div style="display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;color:#334155;flex-wrap:wrap;gap:6px;">'
-                f'<span>{e(lbl_parts)}: <strong>{e(p_disp)}</strong></span>'
-                f'<span>{e(lbl_labor)}: <strong>{e(l_disp)}</strong></span>'
-                f'<span>{e(lbl_disc)}: <strong>{e(d_disp)}</strong></span>'
-                f'<span>{e(lbl_vat)}: <strong>{e(v_disp)}</strong></span>'
-                f'</div>'
-            )
+        p_disp = format_sar(p_num, lang)
+        l_disp = format_sar(l_num, lang)
+        d_disp = format_sar(d_calc, lang)
+        tax_breakdown_html = (
+            f'<div style="display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;color:#334155;flex-wrap:wrap;gap:6px;">'
+            f'<span>{e(lbl_parts)}: <strong>{e(p_disp)}</strong></span>'
+            f'<span>{e(lbl_labor)}: <strong>{e(l_disp)}</strong></span>'
+            f'<span>{e(lbl_disc)}: <strong>{e(d_disp)}</strong></span>'
+            f'<span>{e(lbl_vat)}: <strong>{e(v_disp)}</strong></span>'
+            f'</div>'
+        )
 
         footer_html = (
             f'{tax_breakdown_html}'
@@ -764,7 +800,7 @@ def render_unified_document_card(
             f'</div>'
             f'</div>'
         )
-        card_height = 635
+        card_height = 620
     else:
         doc_title = "إيصال استلام ومتابعة الجهاز" if is_rtl else "Device Intake & Tracking Receipt"
         badge_bg = "#eef2ff"
@@ -794,16 +830,15 @@ def render_unified_document_card(
             f'</div>'
             f'</div>'
         )
-        card_height = 515
+        card_height = 500
 
     card_html = (
         f'<style>'
-        f'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap");'
         f':root {{ color-scheme: light; }}'
-        f'body {{ margin:0; background:transparent; color:#0f172a; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
+        f'body {{ margin:0; background:transparent; color:#0f172a; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif; }}'
         f'@media print {{ .no-print {{ display:none !important; }} }}'
         f'</style>'
-        f'<div dir="{direction}" style="font-family:\'Cairo\',Segoe UI,Tahoma,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:18px 20px;color:#0f172a;box-shadow:0 8px 24px rgba(30,27,75,0.08);">'
+        f'<div dir="{direction}" style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Tahoma,Arial,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:18px 20px;color:#0f172a;box-shadow:0 8px 24px rgba(30,27,75,0.08);">'
         f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px dashed #cbd5e1;padding-bottom:11px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">'
         f'<div>'
         f'<div style="font-size:17.5px;font-weight:800;color:#1e1b4b;">{e(doc_title)}</div>'
@@ -826,7 +861,7 @@ def render_unified_document_card(
         f'{work_section}'
         f'{footer_html}'
         f'<div class="no-print" style="margin-top:12px;text-align:center;">'
-        f'<button onclick="window.print()" style="background:linear-gradient(135deg,#4f46e5 0%,#3730a3 100%);color:#ffffff;border:none;padding:9px 26px;border-radius:10px;font-family:\'Cairo\',sans-serif;font-weight:700;cursor:pointer;font-size:13.5px;box-shadow:0 4px 12px rgba(79,70,229,0.28);">{e(lbl_print)}</button>'
+        f'<button onclick="window.print()" style="background:linear-gradient(135deg,#4f46e5 0%,#3730a3 100%);color:#ffffff;border:none;padding:9px 26px;border-radius:10px;font-weight:700;cursor:pointer;font-size:13.5px;box-shadow:0 4px 12px rgba(79,70,229,0.28);">{e(lbl_print)}</button>'
         f'</div>'
         f'</div>'
     )
@@ -902,12 +937,11 @@ def render_all_customers_single_invoice(df_src, is_rtl):
 
     card_html = (
         f'<style>'
-        f'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap");'
         f':root {{ color-scheme: light; }}'
-        f'body {{ margin:0; background:transparent; color:#0f172a; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
+        f'body {{ margin:0; background:transparent; color:#0f172a; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif; }}'
         f'@media print {{ .no-print {{ display:none !important; }} }}'
         f'</style>'
-        f'<div dir="{direction}" style="font-family:\'Cairo\',Segoe UI,Tahoma,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:20px;color:#0f172a;">'
+        f'<div dir="{direction}" style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Tahoma,Arial,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:20px;color:#0f172a;">'
         f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px dashed #cbd5e1;padding-bottom:12px;margin-bottom:14px;gap:8px;flex-wrap:wrap;">'
         f'<div>'
         f'<div style="font-size:18px;font-weight:800;color:#1e1b4b;">{e(lbl_report_title)}</div>'
@@ -923,7 +957,7 @@ def render_all_customers_single_invoice(df_src, is_rtl):
         f'<span>{e(lbl_sum_net)}: <strong style="color:#fde68a;">{e(format_sar(max(0.0, paid_rev - total_parts), lang))}</strong></span>'
         f'</div>'
         f'<div class="no-print" style="margin-top:14px;text-align:center;">'
-        f'<button onclick="window.print()" style="background:linear-gradient(135deg,#4f46e5 0%,#3730a3 100%);color:#ffffff;border:none;padding:10px 26px;border-radius:10px;font-family:\'Cairo\',sans-serif;font-weight:700;cursor:pointer;font-size:13.5px;box-shadow:0 4px 12px rgba(79,70,229,0.28);">{e(lbl_print)}</button>'
+        f'<button onclick="window.print()" style="background:linear-gradient(135deg,#4f46e5 0%,#3730a3 100%);color:#ffffff;border:none;padding:10px 26px;border-radius:10px;font-weight:700;cursor:pointer;font-size:13.5px;box-shadow:0 4px 12px rgba(79,70,229,0.28);">{e(lbl_print)}</button>'
         f'</div>'
         f'</div>'
     )
@@ -1092,7 +1126,8 @@ def load_demo_data():
                 "250", "100"
             ),
         ]
-    cursor.executemany(
+    cur = conn.cursor()
+    cur.executemany(
         """INSERT OR IGNORE INTO tickets (
             ticket_id, customer_name, reception_staff, customer_phone, device_sn,
             device_type, brand, device_specs, customer_issue, repaired_text,
@@ -1104,6 +1139,7 @@ def load_demo_data():
         sample_tickets
     )
     conn.commit()
+    invalidate_tickets_cache()
 
 
 TEXTS = {
@@ -1181,7 +1217,7 @@ TEXTS = {
         "default_rec_note": "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني.",
         "rec_hist_fmt": "تم فتح التذكرة وإصدار إيصال متابعة -> {stage} (الفني: {tech})",
         "saved_rec_msg": "✅ تم حفظ التذكرة برقم `{tid}` وإصدار إيصال المتابعة.",
-        "saved_rec_moved_msg": "✅ تم حفظ التذكرة `{tid}` ونقلها إلى **الصيانة** — اضغط على تبويبة **«🔧 الصيانة»** بالأعلى للمتابعة.",
+        "saved_rec_moved_msg": "✅ تم حفظ التذكرة `{tid}` ونقلها إلى **الصيانة** — اختر **«🔧 الصيانة»** من شريط الأقسام بالأعلى للمتابعة.",
         "show_track_card_btn": "🧾 عرض إيصال المتابعة",
         "hide_track_card_btn": "✖️ إخفاء إيصال المتابعة",
         "reg_tickets": "📋 التذاكر المسجلة وتتبع حالة الجهاز",
@@ -1210,7 +1246,7 @@ TEXTS = {
         "due_today_badge": "📅 موعد التسليم اليوم ({exp})",
         "maint_title": "🔧 قسم الصيانة — التشخيص الفني وتفصيل التكلفة وفحص الجودة",
         "maint_caption": "مراجعة بيانات الاستلام، توثيق الإصلاح، وتحديد تكلفة القطع وأجور اليد.",
-        "no_maint_tickets": "📭 لا توجد تذاكر مخصصة لقسم الصيانة حالياً. انتقل إلى تبويبة «🛎️ الاستقبال» لتسجيل تذكرة جديدة.",
+        "no_maint_tickets": "📭 لا توجد تذاكر مخصصة لقسم الصيانة حالياً. انتقل إلى «🛎️ الاستقبال» لتسجيل تذكرة جديدة.",
         "pick_ticket_maint": "اختر الجهاز / التذكرة الموجودة في الصيانة:",
         "fixed_tid": "**رقم التذكرة الثابت:** `{tid}` | **القسم الحالي:** `{stage}` | **الفني المسؤول:** `{tech}`",
         "cust_info_line": "**العميل:** {cust} | **موظف الاستقبال:** {staff} | **رقم الجوال:** {phone}",
@@ -1249,7 +1285,7 @@ TEXTS = {
         "save_diag_btn": "🛠️ حفظ عمل الفني ونقل التذكرة",
         "maint_hist_fmt": "الفني ({tech}): {rep} | التكلفة: {cost} -> {stage}",
         "saved_diag_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}`.",
-        "saved_diag_moved_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}` ونقلها إلى **الحساب** — اضغط على تبويبة **«💳 الحساب»** بالأعلى.",
+        "saved_diag_moved_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}` ونقلها إلى **الحساب** — اختر **«💳 الحساب»** من شريط الأقسام بالأعلى.",
         "bill_title": "💳 قسم الحساب — الفوترة الضريبية (15%) وتأكيد الدفع",
         "bill_caption": "احتساب تلقائي لقطع الغيار وأجور الصيانة والخصم وضريبة 15% مع إشعار واتساب وطباعة الفاتورة.",
         "no_bill_tickets": "📭 لا توجد فواتير محوّلة إلى قسم الحساب حالياً.",
@@ -1279,7 +1315,7 @@ TEXTS = {
         "print_btn": "🖨️ معاينة وطباعة الفاتورة الضريبية",
         "hide_print_btn": "✖️ إخفاء الفاتورة",
         "mgr_title": "🔐 قسم المدير — التحليلات المالية والأرباح والإدارة الكاملة",
-        "mgr_warn": "هذا القسم مخصص للمدير ولا يُفتح إلا برقم الدخول الخاص. يمكن لمسؤول التوظيف الاطلاع على الرقم في تبويب «نبذة عن الموقع».",
+        "mgr_warn": "هذا القسم مخصص للمدير ولا يُفتح إلا برقم الدخول الخاص. يمكن لمسؤول التوظيف الاطلاع على الرقم في «نبذة عن الموقع».",
         "pin_lbl": "أدخل رقم الدخول الخاص بالمدير:",
         "pin_ph": "مثال: MGR-2026",
         "unlock_btn": "🔓 دخول إلى لوحة المدير",
@@ -1341,7 +1377,7 @@ TEXTS = {
         ),
         "mgr_creds_title": "#### 🔑 بيانات دخول قسم المدير (لمسؤولي التوظيف والمستعرضين)",
         "mgr_pin_line": "**رقم الدخول الخاص بالمدير:** `{pin}`",
-        "mgr_pin_hint": "انتقل إلى تبويب «المدير» وأدخل الرقم أعلاه لتجربة التحليلات المالية، حساب صافي الأرباح، تصدير البيانات، والتقرير الموحد.",
+        "mgr_pin_hint": "انتقل إلى قسم «المدير» وأدخل الرقم أعلاه لتجربة التحليلات المالية، حساب صافي الأرباح، تصدير البيانات، والتقرير الموحد.",
         "feats_title": "#### ✨ أبرز الإضافات والمزايا التشغيلية:",
         "feats": [
             "- **تفصيل قطع الغيار وأجور اليد:** فصل تكلفة القطع عن أجور الصيانة لحساب صافي الأرباح بدقة في لوحة المدير.",
@@ -1424,7 +1460,7 @@ TEXTS = {
         "default_rec_note": "Registered at reception pending technical inspection.",
         "rec_hist_fmt": "Ticket opened & tracking receipt issued -> {stage} (Technician: {tech})",
         "saved_rec_msg": "✅ Ticket `{tid}` saved and tracking receipt generated.",
-        "saved_rec_moved_msg": "✅ Ticket `{tid}` saved and routed to **Maintenance** — tap the **«🔧 Maintenance»** tab above.",
+        "saved_rec_moved_msg": "✅ Ticket `{tid}` saved and routed to **Maintenance** — select **«🔧 Maintenance»** from the top bar.",
         "show_track_card_btn": "🧾 Show Tracking Receipt",
         "hide_track_card_btn": "✖️ Hide Tracking Receipt",
         "reg_tickets": "📋 Registered Tickets & Device Tracking",
@@ -1453,7 +1489,7 @@ TEXTS = {
         "due_today_badge": "📅 Due Today ({exp})",
         "maint_title": "🔧 Maintenance — Technical Diagnosis, Cost Breakdown & QA",
         "maint_caption": "Review intake details, document repair work, and itemize parts vs. labor cost.",
-        "no_maint_tickets": "📭 No tickets assigned to Maintenance right now. Switch to «🛎️ Reception» tab to create one.",
+        "no_maint_tickets": "📭 No tickets assigned to Maintenance right now. Switch to «🛎️ Reception» to create one.",
         "pick_ticket_maint": "Select Maintenance ticket / device:",
         "fixed_tid": "**Ticket ID:** `{tid}` | **Current Stage:** `{stage}` | **Technician:** `{tech}`",
         "cust_info_line": "**Customer:** {cust} | **Receptionist:** {staff} | **Mobile:** {phone}",
@@ -1492,7 +1528,7 @@ TEXTS = {
         "save_diag_btn": "🛠️ Save Technician Work & Forward",
         "maint_hist_fmt": "Technician ({tech}): {rep} | Cost: {cost} -> {stage}",
         "saved_diag_msg": "✅ Technician work saved for ticket `{tid}`.",
-        "saved_diag_moved_msg": "✅ Technician work saved for `{tid}` and routed to **Billing** — tap the **«💳 Billing»** tab above.",
+        "saved_diag_moved_msg": "✅ Technician work saved for `{tid}` and routed to **Billing** — select **«💳 Billing»** from the top bar.",
         "bill_title": "💳 Billing — Tax Invoicing (15% VAT) & Payment Confirmation",
         "bill_caption": "Itemized parts & labor billing with 15% VAT calculation, WhatsApp pickup notice, and printable tax invoice.",
         "no_bill_tickets": "📭 No invoices transferred to Billing right now.",
@@ -1522,7 +1558,7 @@ TEXTS = {
         "print_btn": "🖨️ Preview & Print Tax Invoice",
         "hide_print_btn": "✖️ Hide Invoice",
         "mgr_title": "🔐 Manager — Financial Analytics, Net Profit & Full Control",
-        "mgr_warn": "Restricted to Manager access. Recruiters can view the demo PIN under the «About» tab.",
+        "mgr_warn": "Restricted to Manager access. Recruiters can view the demo PIN under «About».",
         "pin_lbl": "Enter Manager Access PIN:",
         "pin_ph": "Example: MGR-2026",
         "unlock_btn": "🔓 Unlock Manager View",
@@ -1584,7 +1620,7 @@ TEXTS = {
         ),
         "mgr_creds_title": "#### 🔑 Manager Access Credentials (For Recruiters & Reviewers)",
         "mgr_pin_line": "**Manager Access PIN:** `{pin}`",
-        "mgr_pin_hint": "Switch to the «Manager» tab and enter the PIN above to explore financial KPIs, net profit tracking, CSV export, and the master report.",
+        "mgr_pin_hint": "Switch to «Manager» and enter the PIN above to explore financial KPIs, net profit tracking, CSV export, and the master report.",
         "feats_title": "#### ✨ Newly Added Operational Features:",
         "feats": [
             "- **Itemized Parts & Labor Billing:** Separates spare parts cost from labor fees to calculate net profit automatically in the Manager dashboard.",
@@ -1622,17 +1658,39 @@ if "show_mgr_all_invoice" not in st.session_state:
 if "flash_notice" not in st.session_state:
     st.session_state.flash_notice = ""
 
-# Top compact horizontal language switcher (always side-by-side)
+if "active_dept_idx" not in st.session_state:
+    st.session_state.active_dept_idx = 0
+
+
+def set_flag(key_name, val):
+    st.session_state[key_name] = val
+
+
+def switch_language(new_lang):
+    st.session_state.lang = new_lang
+
+
+# Top compact horizontal language switcher
 st.markdown('<div class="lang-bar-anchor"></div>', unsafe_allow_html=True)
 lang_col1, lang_col2 = st.columns(2)
 with lang_col1:
-    if st.button("🇸🇦 العربية", type="primary" if st.session_state.lang == "ar" else "secondary", use_container_width=True, key="btn_lang_ar"):
-        st.session_state.lang = "ar"
-        st.rerun()
+    st.button(
+        "🇸🇦 العربية",
+        type="primary" if st.session_state.lang == "ar" else "secondary",
+        use_container_width=True,
+        key="btn_lang_ar",
+        on_click=switch_language,
+        args=("ar",),
+    )
 with lang_col2:
-    if st.button("🇬🇧 English", type="primary" if st.session_state.lang == "en" else "secondary", use_container_width=True, key="btn_lang_en"):
-        st.session_state.lang = "en"
-        st.rerun()
+    st.button(
+        "🇬🇧 English",
+        type="primary" if st.session_state.lang == "en" else "secondary",
+        use_container_width=True,
+        key="btn_lang_en",
+        on_click=switch_language,
+        args=("en",),
+    )
 
 cur_lang = st.session_state.lang
 t = TEXTS[cur_lang]
@@ -1642,41 +1700,66 @@ border_prop = "border-right: 5px solid #818cf8;" if t["dir"] == "rtl" else "bord
 st.markdown(
     f"""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
     :root, html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
         color-scheme: light !important;
     }}
 
-    html, body, [class*="css"], .stApp {{
-        font-family: 'Cairo', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    /* True full-page RTL for Arabic and LTR for English */
+    html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stMainBlockContainer"], .block-container {{
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif !important;
         color: #0f172a !important;
     }}
 
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
         background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%) !important;
-        color: #0f172a !important;
     }}
 
     header[data-testid="stHeader"] {{
+        direction: ltr !important;
         background: rgba(248, 250, 252, 0.9) !important;
         backdrop-filter: blur(8px);
     }}
 
-    .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4,
-    [data-testid="stCaptionContainer"], [data-testid="stAlertContainer"] {{
-        direction: {t["dir"]} !important;
-        text-align: {t["align"]} !important;
-        color: #0f172a;
-    }}
-
-    .block-container {{
+    .block-container,
+    [data-testid="stMainBlockContainer"] {{
         max-width: 860px;
         padding-top: 0.9rem;
         padding-bottom: 3.5rem;
     }}
 
-    /* Keep top language bar strictly horizontal even on narrow viewports */
+    /* Enforce RTL/LTR alignment across all Streamlit containers, headings, labels, alerts & widgets */
+    [data-testid="stHorizontalBlock"],
+    [data-testid="stVerticalBlock"],
+    [data-testid="stMarkdownContainer"],
+    [data-testid="stHeading"],
+    [data-testid="stHeadingWithActionElements"],
+    [data-testid="stExpander"],
+    [data-testid="stExpander"] summary,
+    [data-testid="stCheckbox"],
+    [data-testid="stCheckbox"] label,
+    [data-testid="stWidgetLabel"],
+    [data-testid="stCaptionContainer"],
+    [data-testid="stAlertContainer"],
+    .stMarkdown,
+    .stMarkdown p,
+    .stMarkdown li,
+    h1, h2, h3, h4 {{
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
+        color: #0f172a;
+    }}
+
+    /* Keep floating BaseWeb portals, sliders & calendar grids LTR so coordinates never invert */
+    [data-baseweb="layer"],
+    [data-baseweb="popover"],
+    [data-baseweb="slider"],
+    [data-baseweb="calendar"] {{
+        direction: ltr !important;
+    }}
+
+    /* Keep top language bar strictly horizontal even on narrow mobile viewports */
     [data-testid="stElementContainer"]:has(.lang-bar-anchor) + [data-testid="stElementContainer"] [data-testid="stHorizontalBlock"],
     .element-container:has(.lang-bar-anchor) + .element-container [data-testid="stHorizontalBlock"] {{
         display: flex !important;
@@ -1727,46 +1810,53 @@ st.markdown(
         line-height: 1.5;
     }}
 
-    div[data-testid="stTabs"] [data-baseweb="tab-list"] {{
-        direction: {t["dir"]};
+    /* Fast Segmented Department Navigation Bar */
+    div[data-testid="stRadio"] > div[role="radiogroup"] {{
+        direction: {t["dir"]} !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
         border-radius: 14px !important;
         padding: 6px !important;
-        gap: 6px !important;
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
-        flex-wrap: wrap !important;
-        justify-content: flex-start !important;
+        margin-bottom: 8px !important;
     }}
-    div[data-testid="stTabs"] button[data-baseweb="tab"] {{
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label {{
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
         border-radius: 10px !important;
-        padding: 8px 13px !important;
+        padding: 8px 12px !important;
+        margin: 0 !important;
+        cursor: pointer !important;
+        transition: all 0.15s ease !important;
+    }}
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label > div:first-child {{
+        display: none !important;
+    }}
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label p {{
         font-weight: 700 !important;
         font-size: 13px !important;
         color: #334155 !important;
-        background: #f8fafc !important;
-        border: 1px solid #e2e8f0 !important;
-        transition: all 0.18s ease !important;
+        text-align: center !important;
+        margin: 0 !important;
         white-space: nowrap !important;
-        flex: 1 1 auto !important;
     }}
-    div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {{
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label:hover {{
         background: #eef2ff !important;
-        color: #4f46e5 !important;
+        border-color: #c7d2fe !important;
     }}
-    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {{
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label:has(input:checked) {{
         background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
-        color: #ffffff !important;
         border-color: transparent !important;
         box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28) !important;
     }}
-    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] p,
-    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] span {{
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label:has(input:checked) p {{
         color: #ffffff !important;
-    }}
-    div[data-testid="stTabs"] [data-baseweb="tab-highlight"],
-    div[data-testid="stTabs"] [data-baseweb="tab-border"] {{
-        display: none !important;
     }}
 
     .active-strip {{
@@ -1834,7 +1924,7 @@ st.markdown(
         background-color: #ffffff !important;
         color: #1e1b4b !important;
         border: 1.5px solid #cbd5e1 !important;
-        transition: all 0.18s ease;
+        transition: all 0.15s ease;
     }}
     .stButton > button:hover,
     .stDownloadButton > button:hover {{
@@ -1844,8 +1934,8 @@ st.markdown(
     }}
 
     div[data-testid="stMetric"] {{
-        direction: {t["dir"]};
-        text-align: {t["align"]};
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
         border-top: 3.5px solid #4f46e5 !important;
@@ -1867,28 +1957,22 @@ st.markdown(
     }}
 
     [data-testid="stWidgetLabel"] {{
-        direction: {t["dir"]} !important;
-        text-align: {t["align"]} !important;
         width: 100% !important;
-    }}
-    [data-testid="stCheckbox"] label {{
-        direction: {t["dir"]} !important;
-        text-align: {t["align"]} !important;
     }}
     div[data-baseweb="input"] > div,
     div[data-baseweb="select"] > div,
     textarea,
     input {{
-        direction: {t["dir"]};
-        text-align: {t["align"]};
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
         border-radius: 10px !important;
         border-color: #cbd5e1 !important;
         background-color: #f8fafc !important;
         color: #0f172a !important;
     }}
     ul[role="listbox"], li[role="option"] {{
-        direction: {t["dir"]};
-        text-align: {t["align"]};
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
         background-color: #ffffff !important;
         color: #0f172a !important;
     }}
@@ -1897,7 +1981,6 @@ st.markdown(
     [data-testid="stCode"] code {{
         direction: {t["dir"]} !important;
         text-align: {t["align"]} !important;
-        font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif !important;
         white-space: pre-wrap !important;
     }}
 
@@ -1929,7 +2012,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-df_all = pd.read_sql_query("SELECT * FROM tickets", conn)
+df_all = fetch_all_tickets_df().copy()
 if not df_all.empty:
     df_all["stage_code"] = df_all["stage"].map(normalize_stage)
     df_all["pay_code"] = df_all["payment_status"].map(normalize_payment)
@@ -1962,12 +2045,21 @@ if st.session_state.flash_notice:
     st.success(st.session_state.flash_notice)
     st.session_state.flash_notice = ""
 
-tab_rec, tab_maint, tab_bill, tab_mgr, tab_about = st.tabs(t["dept_tabs"])
+selected_dept_idx = st.radio(
+    "dept_nav",
+    options=list(range(len(t["dept_tabs"]))),
+    index=st.session_state.active_dept_idx,
+    format_func=lambda idx: t["dept_tabs"][idx],
+    horizontal=True,
+    label_visibility="collapsed",
+    key="dept_nav_radio",
+)
+st.session_state.active_dept_idx = selected_dept_idx
 
 # ==========================================
 # 0. الاستقبال / Reception
 # ==========================================
-with tab_rec:
+if selected_dept_idx == 0:
     st.subheader(t["rec_title"])
     st.caption(t["rec_caption"])
 
@@ -2070,7 +2162,8 @@ with tab_rec:
                     t["rec_hist_fmt"].format(stage=t["stage_lbl"][next_stage], tech=assigned_tech),
                 )
 
-                cursor.execute("""
+                cur = conn.cursor()
+                cur.execute("""
                     INSERT OR REPLACE INTO tickets (
                         ticket_id, customer_name, reception_staff, customer_phone, device_sn,
                         device_type, brand, device_specs, customer_issue, repaired_text,
@@ -2108,6 +2201,7 @@ with tab_rec:
                     "0",
                 ))
                 conn.commit()
+                invalidate_tickets_cache()
 
                 st.session_state.current_ticket_id = active_new_id
                 st.session_state.draft_ticket_id = generate_unique_ticket_id()
@@ -2197,13 +2291,23 @@ with tab_rec:
 
             tc1, tc2 = st.columns(2)
             with tc1:
-                if st.button(t["show_track_card_btn"], type="primary", use_container_width=True, key="rec_show_card"):
-                    st.session_state.show_tracking_card = True
-                    st.rerun()
+                st.button(
+                    t["show_track_card_btn"],
+                    type="primary",
+                    use_container_width=True,
+                    key="rec_show_card",
+                    on_click=set_flag,
+                    args=("show_tracking_card", True),
+                )
             with tc2:
-                if st.session_state.show_tracking_card and st.button(t["hide_track_card_btn"], use_container_width=True, key="rec_hide_card"):
-                    st.session_state.show_tracking_card = False
-                    st.rerun()
+                if st.session_state.show_tracking_card:
+                    st.button(
+                        t["hide_track_card_btn"],
+                        use_container_width=True,
+                        key="rec_hide_card",
+                        on_click=set_flag,
+                        args=("show_tracking_card", False),
+                    )
 
             if st.session_state.show_tracking_card:
                 render_unified_document_card(
@@ -2231,7 +2335,7 @@ with tab_rec:
 # ==========================================
 # 1. الصيانة / Maintenance
 # ==========================================
-with tab_maint:
+elif selected_dept_idx == 1:
     st.subheader(t["maint_title"])
     st.caption(t["maint_caption"])
 
@@ -2322,19 +2426,23 @@ with tab_maint:
 
             c_p, c_l = st.columns(2)
             with c_p:
-                parts_in = st.text_input(
+                parts_in = st.number_input(
                     t["parts_cost_lbl"],
-                    value=str(int(existing_parts) if existing_parts % 1 == 0 else existing_parts),
+                    min_value=0.0,
+                    step=10.0,
+                    value=float(existing_parts),
                     key=f"m_parts_{chosen_id}",
                 )
             with c_l:
-                labor_in = st.text_input(
+                labor_in = st.number_input(
                     t["labor_cost_lbl"],
-                    value=str(int(existing_labor) if existing_labor % 1 == 0 else existing_labor),
+                    min_value=0.0,
+                    step=10.0,
+                    value=float(existing_labor),
                     key=f"m_labor_{chosen_id}",
                 )
 
-            p_num, l_num, sub_num, _, _, _ = compute_billing_totals(parts_in, labor_in, "0", False)
+            p_num, l_num, sub_num, _, _, _ = compute_billing_totals(parts_in, labor_in, 0.0, False)
             st.caption(t["base_sub_preview"].format(sub=format_sar(sub_num, cur_lang)))
 
             tech_person = st.text_input(
@@ -2368,7 +2476,8 @@ with tab_maint:
                     ),
                 )
 
-                cursor.execute("""
+                cur = conn.cursor()
+                cur.execute("""
                     UPDATE tickets
                     SET repaired_text = ?, tech_notes = ?, decision = ?,
                         stage = ?, technician_name = ?, cost_est = ?,
@@ -2388,6 +2497,7 @@ with tab_maint:
                     chosen_id,
                 ))
                 conn.commit()
+                invalidate_tickets_cache()
                 st.session_state.current_ticket_id = chosen_id
                 st.session_state.flash_notice = (
                     t["saved_diag_moved_msg"].format(tid=chosen_id)
@@ -2399,7 +2509,7 @@ with tab_maint:
 # ==========================================
 # 2. الحساب / Billing
 # ==========================================
-with tab_bill:
+elif selected_dept_idx == 2:
     st.subheader(t["bill_title"])
     st.caption(t["bill_caption"])
 
@@ -2485,24 +2595,35 @@ with tab_bill:
 
             raw_parts = parse_sar_amount(brow.get("parts_cost"))
             raw_labor = parse_sar_amount(brow.get("labor_cost"))
+            raw_disc = parse_sar_amount(brow.get("discount_val"))
             if raw_parts == 0 and raw_labor == 0:
                 raw_labor = parse_sar_amount(brow.get("cost_est"))
 
             c_pt, c_lb, c_disc = st.columns(3)
             with c_pt:
-                b_parts_in = st.text_input(
+                b_parts_in = st.number_input(
                     t["parts_bill_lbl"],
-                    value=str(int(raw_parts) if raw_parts % 1 == 0 else raw_parts),
+                    min_value=0.0,
+                    step=10.0,
+                    value=float(raw_parts),
                     key=f"b_parts_{bill_id}",
                 )
             with c_lb:
-                b_labor_in = st.text_input(
+                b_labor_in = st.number_input(
                     t["labor_bill_lbl"],
-                    value=str(int(raw_labor) if raw_labor % 1 == 0 else raw_labor),
+                    min_value=0.0,
+                    step=10.0,
+                    value=float(raw_labor),
                     key=f"b_labor_{bill_id}",
                 )
             with c_disc:
-                disc_in = st.text_input(t["discount_lbl"], value=str(brow.get("discount_val") or "0"), key=f"b_disc_{bill_id}")
+                disc_in = st.number_input(
+                    t["discount_lbl"],
+                    min_value=0.0,
+                    step=5.0,
+                    value=float(raw_disc),
+                    key=f"b_disc_{bill_id}",
+                )
 
             c_pay, c_meth = st.columns(2)
             with c_pay:
@@ -2516,7 +2637,7 @@ with tab_bill:
                     meth_idx = t["pay_methods"].index(cur_meth_tr)
                 new_method = st.selectbox(t["pay_method_lbl"], t["pay_methods"], index=meth_idx, key=f"b_meth_{bill_id}_{cur_lang}")
 
-            apply_vat = st.checkbox(t["vat_chk_lbl"], value=(str(brow.get("vat_included", "1")) == "1"), key=f"b_vat_{bill_id}")
+            apply_vat = st.checkbox(t["vat_chk_lbl"], value=(str(brow.get("vat_included", "1")).strip() != "0"), key=f"b_vat_{bill_id}")
             parts_v, labor_v, sub_v, disc_v, vat_v, grand_v = compute_billing_totals(b_parts_in, b_labor_in, disc_in, apply_vat)
             final_total_str = format_sar(grand_v, cur_lang)
 
@@ -2539,7 +2660,8 @@ with tab_bill:
                     t["depts"][2],
                     t["bill_hist_fmt"].format(pay=new_pay_lbl, meth=new_method, total=final_total_str),
                 )
-                cursor.execute("""
+                cur = conn.cursor()
+                cur.execute("""
                     UPDATE tickets
                     SET cost_est = ?, parts_cost = ?, labor_cost = ?, discount_val = ?, vat_included = ?,
                         payment_status = ?, payment_method = ?, stage = ?, status_history = ?
@@ -2557,19 +2679,29 @@ with tab_bill:
                     bill_id,
                 ))
                 conn.commit()
+                invalidate_tickets_cache()
                 st.session_state.current_ticket_id = bill_id
                 st.session_state.flash_notice = t["bill_saved_msg"].format(tid=bill_id, pay=new_pay_lbl)
                 st.rerun()
 
             b_act1, b_act2 = st.columns(2)
             with b_act1:
-                if st.button(t["print_btn"], use_container_width=True, key="bill_show_card"):
-                    st.session_state.show_invoice_panel = True
-                    st.rerun()
+                st.button(
+                    t["print_btn"],
+                    use_container_width=True,
+                    key="bill_show_card",
+                    on_click=set_flag,
+                    args=("show_invoice_panel", True),
+                )
             with b_act2:
-                if st.session_state.show_invoice_panel and st.button(t["hide_print_btn"], use_container_width=True, key="bill_hide_card"):
-                    st.session_state.show_invoice_panel = False
-                    st.rerun()
+                if st.session_state.show_invoice_panel:
+                    st.button(
+                        t["hide_print_btn"],
+                        use_container_width=True,
+                        key="bill_hide_card",
+                        on_click=set_flag,
+                        args=("show_invoice_panel", False),
+                    )
 
         with st.expander(t["wa_bill_title"], expanded=False):
             wa_bill_msg = t["wa_bill_template"].format(
@@ -2597,12 +2729,13 @@ with tab_bill:
                 labor_str=format_sar(labor_v, cur_lang),
                 discount_str=format_sar(disc_v, cur_lang),
                 vat_str=format_sar(vat_v, cur_lang),
+                apply_vat_flag=apply_vat,
             )
 
 # ==========================================
 # 3. المدير / Manager
 # ==========================================
-with tab_mgr:
+elif selected_dept_idx == 3:
     st.subheader(t["mgr_title"])
 
     if not st.session_state.manager_unlocked:
@@ -2616,9 +2749,13 @@ with tab_mgr:
             else:
                 st.error(t["pin_err"])
     else:
-        if st.button(t["lock_btn"], use_container_width=True, key="mgr_lock_btn"):
-            st.session_state.manager_unlocked = False
-            st.rerun()
+        st.button(
+            t["lock_btn"],
+            use_container_width=True,
+            key="mgr_lock_btn",
+            on_click=set_flag,
+            args=("manager_unlocked", False),
+        )
 
         st.markdown("---")
         st.caption(t["mgr_caption"])
@@ -2671,13 +2808,23 @@ with tab_mgr:
             with st.container(border=True):
                 ac_b1, ac_b2, ac_b3 = st.columns(3)
                 with ac_b1:
-                    if st.button(t["mgr_all_inv_show"], type="primary", use_container_width=True, key="mgr_show_all_inv_btn"):
-                        st.session_state.show_mgr_all_invoice = True
-                        st.rerun()
+                    st.button(
+                        t["mgr_all_inv_show"],
+                        type="primary",
+                        use_container_width=True,
+                        key="mgr_show_all_inv_btn",
+                        on_click=set_flag,
+                        args=("show_mgr_all_invoice", True),
+                    )
                 with ac_b2:
-                    if st.session_state.show_mgr_all_invoice and st.button(t["mgr_all_inv_hide"], use_container_width=True, key="mgr_hide_all_inv_btn"):
-                        st.session_state.show_mgr_all_invoice = False
-                        st.rerun()
+                    if st.session_state.show_mgr_all_invoice:
+                        st.button(
+                            t["mgr_all_inv_hide"],
+                            use_container_width=True,
+                            key="mgr_hide_all_inv_btn",
+                            on_click=set_flag,
+                            args=("show_mgr_all_invoice", False),
+                        )
                 with ac_b3:
                     csv_df = df_all.drop(
                         columns=["stage_code", "pay_code", "stage_disp", "pay_disp", "del_state", "priority"],
@@ -2741,7 +2888,7 @@ with tab_mgr:
                     ed_tech = st.text_input(t["tech_lbl"], value=tr_val(erow.get("technician_name") or t["default_tech"], cur_lang), key=f"ed_tech_{ek}")
                     ed_specs = st.text_input(t["mgr_specs_lbl"], value=tr_val(erow.get("device_specs") or "", cur_lang), key=f"ed_specs_{ek}")
 
-                ec3, ec4, ec5 = st.columns(3)
+                ec3, ec4 = st.columns(2)
                 with ec3:
                     stage_idx_now = {"Reception": 0, "Maintenance": 1, "Billing": 2}.get(erow.get("stage_code", "Reception"), 0)
                     ed_stage_lbl = st.selectbox(t["mgr_stage_lbl"], t["stage_opts"], index=stage_idx_now, key=f"ed_stage_{ek}")
@@ -2750,27 +2897,42 @@ with tab_mgr:
                         "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing"
                     }[ed_stage_lbl]
                 with ec4:
-                    ed_cost = st.text_input(t["mgr_cost_lbl"], value=format_currency_str(erow.get("cost_est") or format_sar(0, cur_lang), cur_lang), key=f"ed_cost_{ek}")
-                with ec5:
                     pay_idx_now = 1 if erow.get("pay_code") == "Paid" else 0
                     ed_pay_lbl = st.selectbox(t["pay_status"], t["pay_opts"], index=pay_idx_now, key=f"ed_pay_{ek}")
                     ed_pay_db = "Paid" if ed_pay_lbl == t["pay_opts"][1] else "Unpaid"
+
+                raw_ed_parts = parse_sar_amount(erow.get("parts_cost"))
+                raw_ed_labor = parse_sar_amount(erow.get("labor_cost"))
+                raw_ed_disc = parse_sar_amount(erow.get("discount_val"))
+                if raw_ed_parts == 0 and raw_ed_labor == 0:
+                    raw_ed_labor = parse_sar_amount(erow.get("cost_est"))
+
+                ep1, ep2, ep3 = st.columns(3)
+                with ep1:
+                    ed_parts_in = st.number_input(t["parts_bill_lbl"], min_value=0.0, step=10.0, value=float(raw_ed_parts), key=f"ed_parts_{ek}")
+                with ep2:
+                    ed_labor_in = st.number_input(t["labor_bill_lbl"], min_value=0.0, step=10.0, value=float(raw_ed_labor), key=f"ed_labor_{ek}")
+                with ep3:
+                    ed_disc_in = st.number_input(t["discount_lbl"], min_value=0.0, step=5.0, value=float(raw_ed_disc), key=f"ed_disc_{ek}")
+
+                ed_vat_chk = st.checkbox(t["vat_chk_lbl"], value=(str(erow.get("vat_included", "1")).strip() != "0"), key=f"ed_vat_{ek}")
+                p_amt, l_amt, _, d_amt, v_amt, new_cost_num = compute_billing_totals(ed_parts_in, ed_labor_in, ed_disc_in, ed_vat_chk)
+                ed_final_str = format_sar(new_cost_num, cur_lang)
+
+                st.info(
+                    t["bill_summary_line"].format(
+                        parts=format_sar(p_amt, cur_lang),
+                        labor=format_sar(l_amt, cur_lang),
+                        disc=format_sar(d_amt, cur_lang),
+                        vat=format_sar(v_amt, cur_lang),
+                        total=ed_final_str,
+                    )
+                )
 
                 ed_issue = st.text_input(t["init_note"], value=tr_val(erow.get("customer_issue") or "", cur_lang), key=f"ed_issue_{ek}")
                 ed_rep = st.text_input(t["mgr_rep_lbl"], value=tr_val(erow.get("repaired_text") or "", cur_lang), key=f"ed_rep_{ek}")
                 ed_dec = st.text_input(t["mgr_decision_lbl"], value=tr_val(erow.get("decision") or "", cur_lang), key=f"ed_dec_{ek}")
                 ed_notes = st.text_area(t["mgr_notes_lbl"], value=tr_val(erow.get("tech_notes") or "", cur_lang) if erow.get("tech_notes") else "", key=f"ed_notes_{ek}")
-
-                new_cost_num = parse_sar_amount(ed_cost)
-                old_cost_num = parse_sar_amount(erow.get("cost_est"))
-                p_amt = parse_sar_amount(erow.get("parts_cost"))
-                l_amt = parse_sar_amount(erow.get("labor_cost"))
-                if abs(new_cost_num - old_cost_num) > 0.001:
-                    if new_cost_num >= p_amt:
-                        l_amt = round(new_cost_num - p_amt, 2)
-                    else:
-                        p_amt = round(new_cost_num, 2)
-                        l_amt = 0.0
 
                 if st.button(t["mgr_save_edit_btn"], type="primary", use_container_width=True, key=f"mgr_save_edit_submit_{ek}"):
                     mgr_hist = append_history(
@@ -2778,13 +2940,15 @@ with tab_mgr:
                         t["depts"][3],
                         t["mgr_edit_hist_fmt"].format(stage=ed_stage_lbl, tech=ed_tech.strip(), pay=ed_pay_lbl),
                     )
-                    cursor.execute("""
+                    cur = conn.cursor()
+                    cur.execute("""
                         UPDATE tickets
                         SET customer_name = ?, reception_staff = ?, customer_phone = ?,
                             device_sn = ?, device_specs = ?, customer_issue = ?,
                             repaired_text = ?, decision = ?, stage = ?,
                             payment_status = ?, technician_name = ?, cost_est = ?,
-                            parts_cost = ?, labor_cost = ?, tech_notes = ?, status_history = ?
+                            parts_cost = ?, labor_cost = ?, discount_val = ?,
+                            vat_included = ?, tech_notes = ?, status_history = ?
                         WHERE ticket_id = ?
                     """, (
                         ed_cust.strip() or erow.get("customer_name", "-"),
@@ -2798,14 +2962,17 @@ with tab_mgr:
                         ed_stage_db,
                         ed_pay_db,
                         ed_tech.strip(),
-                        format_sar(new_cost_num, cur_lang),
+                        ed_final_str,
                         str(p_amt),
                         str(l_amt),
+                        str(d_amt),
+                        "1" if ed_vat_chk else "0",
                         ed_notes.strip(),
                         mgr_hist,
                         edit_tid,
                     ))
                     conn.commit()
+                    invalidate_tickets_cache()
                     st.session_state.flash_notice = t["mgr_saved_edit_msg"].format(tid=edit_tid, stage=ed_stage_lbl)
                     st.rerun()
 
@@ -2824,22 +2991,24 @@ with tab_mgr:
 
                 mc1, mc2 = st.columns(2)
                 with mc1:
-                    if st.button(t["mgr_show_card_btn"], use_container_width=True, key=f"mgr_show_single_card_btn_{ek}"):
-                        st.session_state.show_mgr_card = True
-                        st.rerun()
+                    st.button(
+                        t["mgr_show_card_btn"],
+                        use_container_width=True,
+                        key=f"mgr_show_single_card_btn_{ek}",
+                        on_click=set_flag,
+                        args=("show_mgr_card", True),
+                    )
                 with mc2:
-                    if st.session_state.show_mgr_card and st.button(t["mgr_hide_card_btn"], use_container_width=True, key=f"mgr_hide_single_card_btn_{ek}"):
-                        st.session_state.show_mgr_card = False
-                        st.rerun()
+                    if st.session_state.show_mgr_card:
+                        st.button(
+                            t["mgr_hide_card_btn"],
+                            use_container_width=True,
+                            key=f"mgr_hide_single_card_btn_{ek}",
+                            on_click=set_flag,
+                            args=("show_mgr_card", False),
+                        )
 
                 if st.session_state.show_mgr_card:
-                    d_amt = parse_sar_amount(erow.get("discount_val"))
-                    _, _, _, _, v_amt, _ = compute_billing_totals(
-                        str(p_amt),
-                        str(l_amt),
-                        str(d_amt),
-                        str(erow.get("vat_included", "1")) == "1",
-                    )
                     render_unified_document_card(
                         preview_row,
                         ed_stage_lbl,
@@ -2847,12 +3016,13 @@ with tab_mgr:
                         mode="billing" if is_bill_preview else "tracking",
                         pay_label=ed_pay_lbl,
                         method_label=tr_val(str(erow.get("payment_method") or "-"), cur_lang),
-                        final_amount=format_sar(new_cost_num, cur_lang),
+                        final_amount=ed_final_str,
                         is_paid=(ed_pay_db == "Paid"),
-                        parts_str=format_sar(p_amt, cur_lang) if (p_amt or l_amt) else "",
-                        labor_str=format_sar(l_amt, cur_lang) if (p_amt or l_amt) else "",
+                        parts_str=format_sar(p_amt, cur_lang),
+                        labor_str=format_sar(l_amt, cur_lang),
                         discount_str=format_sar(d_amt, cur_lang),
                         vat_str=format_sar(v_amt, cur_lang),
+                        apply_vat_flag=ed_vat_chk,
                     )
 
             st.markdown("---")
@@ -2866,7 +3036,7 @@ with tab_mgr:
                 with ac2:
                     add_staff = st.text_input(t["rec_staff"], t["default_staff"], key=f"add_staff_{cur_lang}")
                     add_stage_lbl = st.selectbox(t["mgr_target_stage"], t["stage_opts"], index=1, key=f"add_stage_{cur_lang}")
-                    add_cost = st.text_input(t["mgr_cost_lbl"], format_sar(150, cur_lang), key=f"add_cost_{cur_lang}")
+                    add_cost = st.number_input(t["mgr_cost_lbl"], min_value=0.0, step=10.0, value=150.0, key=f"add_cost_{cur_lang}")
 
                 lang_brands_map = DEVICE_BRANDS[cur_lang]
                 add_dtype = st.selectbox(t["dev_type"], list(lang_brands_map.keys()), key=f"add_dtype_{cur_lang}")
@@ -2886,7 +3056,9 @@ with tab_mgr:
                         "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing"
                     }[add_stage_lbl]
                     new_hist = append_history("[]", t["depts"][3], t["mgr_new_hist_fmt"].format(stage=add_stage_lbl))
-                    cursor.execute("""
+                    _, _, _, _, _, add_grand = compute_billing_totals(0.0, add_cost, 0.0, True)
+                    cur = conn.cursor()
+                    cur.execute("""
                         INSERT INTO tickets (
                             ticket_id, customer_name, reception_staff, customer_phone, device_sn,
                             device_type, brand, device_specs, customer_issue, repaired_text,
@@ -2914,16 +3086,17 @@ with tab_mgr:
                         t["unassigned_method"],
                         str(datetime.now().date()),
                         t["default_tech"],
-                        format_currency_str(add_cost.strip(), cur_lang),
+                        format_sar(add_grand, cur_lang),
                         new_hist,
                         str((datetime.now() + timedelta(days=2)).date()),
                         "0",
                         "1",
                         "[]",
                         "0",
-                        str(parse_sar_amount(add_cost)),
+                        str(float(add_cost)),
                     ))
                     conn.commit()
+                    invalidate_tickets_cache()
                     st.session_state.current_ticket_id = new_mgr_tid
                     st.session_state.mgr_last_picked_tid = new_mgr_tid
                     st.session_state.flash_notice = t["mgr_created_msg"].format(tid=new_mgr_tid, stage=add_stage_lbl)
@@ -3016,8 +3189,10 @@ with tab_mgr:
             )
 
             if st.button(t["del_btn"], use_container_width=True, key="mgr_del_btn"):
-                cursor.execute("DELETE FROM tickets WHERE ticket_id = ?", (del_id,))
+                cur = conn.cursor()
+                cur.execute("DELETE FROM tickets WHERE ticket_id = ?", (del_id,))
                 conn.commit()
+                invalidate_tickets_cache()
                 if st.session_state.current_ticket_id == del_id:
                     st.session_state.current_ticket_id = None
                 if st.session_state.mgr_last_picked_tid == del_id:
@@ -3030,8 +3205,10 @@ with tab_mgr:
                 st.rerun()
 
             if st.button(t["clear_all"], use_container_width=True, key="mgr_clear_all_btn"):
-                cursor.execute("DELETE FROM tickets")
+                cur = conn.cursor()
+                cur.execute("DELETE FROM tickets")
                 conn.commit()
+                invalidate_tickets_cache()
                 st.session_state.current_ticket_id = None
                 st.session_state.mgr_last_picked_tid = None
                 st.session_state.show_mgr_card = False
@@ -3041,7 +3218,7 @@ with tab_mgr:
 # ==========================================
 # 4. نبذة عن الموقع / About
 # ==========================================
-with tab_about:
+elif selected_dept_idx == 4:
     st.subheader(t["about_title"])
     st.write(t["about_desc"])
 
