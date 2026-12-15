@@ -1,4 +1,3 @@
-
 import html
 import json
 import random
@@ -15,7 +14,7 @@ if "lang" not in st.session_state:
 
 st.set_page_config(
     page_title=(
-‎        "نظام إدارة مركز الصيانة والدعم الفني"
+        "نظام إدارة مركز الصيانة والدعم الفني"
         if st.session_state.lang == "ar"
         else "IT Helpdesk & Maintenance System"
     ),
@@ -28,11 +27,11 @@ MANAGER_PIN = "MGR-2026"
 
 TECH_OPTIONS_BY_LANG = {
     "ar": [
-‎        "فهد المطيري",
-‎        "خالد الشمري",
-‎        "عبدالله الحربي",
-‎        "مشاري العتيبي",
-‎        "فني آخر (اكتب الاسم)",
+        "فهد المطيري",
+        "خالد الشمري",
+        "عبدالله الحربي",
+        "مشاري العتيبي",
+        "فني آخر (اكتب الاسم)",
     ],
     "en": [
         "Fahad Al-Mutairi",
@@ -44,76 +43,76 @@ TECH_OPTIONS_BY_LANG = {
 }
 
 AR_TO_EN_EXACT = {
-‎    "جوال ذكي": "Smartphone",
-‎    "جوال (Smartphone)": "Smartphone",
-‎    "آيباد / جهاز لوحي": "iPad / Tablet",
-‎    "آيباد / جهاز لوحي (iPad / Tablet)": "iPad / Tablet",
-‎    "لابتوب": "Laptop",
-‎    "لابتوب (Laptop)": "Laptop",
-‎    "كمبيوتر مكتبي": "Desktop PC",
-‎    "كمبيوتر مكتبي (Desktop PC)": "Desktop PC",
-‎    "تجميع خاص": "Custom PC",
-‎    "تجميع خاص (Custom PC)": "Custom PC",
-‎    "أخرى": "Other",
-‎    "قرص صلب تقليدي": "HDD",
+    "جوال ذكي": "Smartphone",
+    "جوال (Smartphone)": "Smartphone",
+    "آيباد / جهاز لوحي": "iPad / Tablet",
+    "آيباد / جهاز لوحي (iPad / Tablet)": "iPad / Tablet",
+    "لابتوب": "Laptop",
+    "لابتوب (Laptop)": "Laptop",
+    "كمبيوتر مكتبي": "Desktop PC",
+    "كمبيوتر مكتبي (Desktop PC)": "Desktop PC",
+    "تجميع خاص": "Custom PC",
+    "تجميع خاص (Custom PC)": "Custom PC",
+    "أخرى": "Other",
+    "قرص صلب تقليدي": "HDD",
     "HDD تقليدي": "HDD",
-‎    "قرص تخزين سريع": "SATA SSD",
-‎    "قرص تخزين فائق السرعة": "NVMe M.2 SSD",
-‎    "نظام آيفون": "iOS / iPadOS",
-‎    "نظام أندرويد": "Android",
-‎    "نظام هواوي": "HarmonyOS",
-‎    "نظام ويندوز": "Windows",
-‎    "نقدي": "Cash",
-‎    "نقدي (Cash)": "Cash",
-‎    "مدى": "Mada",
-‎    "مدى (Mada)": "Mada",
-‎    "بطاقة ائتمان / أبل باي": "Credit Card / Apple Pay",
-‎    "بطاقة ائتمان / Apple Pay": "Credit Card / Apple Pay",
-‎    "تحويل بنكي": "Bank Transfer",
-‎    "لم يُحدد بعد": "Not specified yet",
-‎    "لم يُسجل عمل الفني بعد": "No technician work logged yet",
-‎    "لم يُسجل بعد": "Not logged yet",
-‎    "قيد الانتظار": "Pending",
-‎    "إصلاح عطل / استبدال قطعة": "Part Replacement / Repair",
-‎    "صيانة برمجية ونظام": "OS & Software Fix",
-‎    "صيانة وقائية وتنظيف": "Preventive Maintenance & Cleaning",
-‎    "توصية باستبدال الجهاز": "Device Replacement Recommended",
-‎    "فهد المطيري": "Fahad Al-Mutairi",
-‎    "خالد الشمري": "Khaled Al-Shammari",
-‎    "عبدالله الحربي": "Abdullah Al-Harbi",
-‎    "مشاري العتيبي": "Mishari Al-Otaibi",
-‎    "سالم الدوسري": "Salem Al-Dosari",
-‎    "ريما القحطاني": "Reema Al-Qahtani",
-‎    "عمر الزهراني": "Omar Al-Zahrani",
-‎    "لينا الشهري": "Lina Al-Shehri",
-‎    "عميل جديد": "New Customer",
-‎    "فحص الشحن والبطارية": "Charging & Battery Test",
-‎    "اختبار الشاشة واللمس": "Display & Touch Test",
-‎    "اختبار الكاميرا والصوت": "Camera & Audio Test",
-‎    "اختبار الشبكة والواي فاي": "Cellular & Wi-Fi Test",
-‎    "تنظيف الجهاز وإزالة البصمات": "Device Cleaning & Sanitization",
-‎    "كسر في الشاشة / اللمس": "Cracked Screen / Touch Issue",
-‎    "ضعف أو تلف البطارية": "Weak / Faulty Battery",
-‎    "عطل في منفذ الشحن": "Charging Port Issue",
-‎    "بطء النظام / فورمات وبرمجة": "OS Slow / Software Format",
-‎    "ارتفاع الحرارة وتنظيف داخلي": "Overheating & Internal Cleaning",
-‎    "الجهاز لا يعمل نهائياً": "Device Not Powering On",
-‎    "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني.": "Registered at reception pending technical inspection.",
-‎    "وصف المشكلة من العميل": "Reported device issue",
-‎    "تم الإنشاء من لوحة المدير.": "Created from Manager dashboard.",
-‎    "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.": "Battery drains within two hours and shuts down unexpectedly at 25%.",
-‎    "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.": "Replaced degraded battery with an OEM unit and calibrated charging cycle.",
-‎    "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.": "Tested after repair; charging efficiency verified at 100%.",
-‎    "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.": "Wi-Fi disconnects frequently and applications launch slowly.",
-‎    "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.": "Inspecting wireless adapter and updating system drivers.",
-‎    "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.": "Clicking noise from inside chassis and fails to boot into OS.",
-‎    "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD.": "Mechanical hard drive has bad sectors; SSD upgrade recommended.",
-‎    "الاستقبال": "Reception",
-‎    "الصيانة": "Maintenance",
-‎    "الحساب": "Billing",
-‎    "المدير": "Manager",
-‎    "غير مدفوع": "Unpaid",
-‎    "مدفوع": "Paid",
+    "قرص تخزين سريع": "SATA SSD",
+    "قرص تخزين فائق السرعة": "NVMe M.2 SSD",
+    "نظام آيفون": "iOS / iPadOS",
+    "نظام أندرويد": "Android",
+    "نظام هواوي": "HarmonyOS",
+    "نظام ويندوز": "Windows",
+    "نقدي": "Cash",
+    "نقدي (Cash)": "Cash",
+    "مدى": "Mada",
+    "مدى (Mada)": "Mada",
+    "بطاقة ائتمان / أبل باي": "Credit Card / Apple Pay",
+    "بطاقة ائتمان / Apple Pay": "Credit Card / Apple Pay",
+    "تحويل بنكي": "Bank Transfer",
+    "لم يُحدد بعد": "Not specified yet",
+    "لم يُسجل عمل الفني بعد": "No technician work logged yet",
+    "لم يُسجل بعد": "Not logged yet",
+    "قيد الانتظار": "Pending",
+    "إصلاح عطل / استبدال قطعة": "Part Replacement / Repair",
+    "صيانة برمجية ونظام": "OS & Software Fix",
+    "صيانة وقائية وتنظيف": "Preventive Maintenance & Cleaning",
+    "توصية باستبدال الجهاز": "Device Replacement Recommended",
+    "فهد المطيري": "Fahad Al-Mutairi",
+    "خالد الشمري": "Khaled Al-Shammari",
+    "عبدالله الحربي": "Abdullah Al-Harbi",
+    "مشاري العتيبي": "Mishari Al-Otaibi",
+    "سالم الدوسري": "Salem Al-Dosari",
+    "ريما القحطاني": "Reema Al-Qahtani",
+    "عمر الزهراني": "Omar Al-Zahrani",
+    "لينا الشهري": "Lina Al-Shehri",
+    "عميل جديد": "New Customer",
+    "فحص الشحن والبطارية": "Charging & Battery Test",
+    "اختبار الشاشة واللمس": "Display & Touch Test",
+    "اختبار الكاميرا والصوت": "Camera & Audio Test",
+    "اختبار الشبكة والواي فاي": "Cellular & Wi-Fi Test",
+    "تنظيف الجهاز وإزالة البصمات": "Device Cleaning & Sanitization",
+    "كسر في الشاشة / اللمس": "Cracked Screen / Touch Issue",
+    "ضعف أو تلف البطارية": "Weak / Faulty Battery",
+    "عطل في منفذ الشحن": "Charging Port Issue",
+    "بطء النظام / فورمات وبرمجة": "OS Slow / Software Format",
+    "ارتفاع الحرارة وتنظيف داخلي": "Overheating & Internal Cleaning",
+    "الجهاز لا يعمل نهائياً": "Device Not Powering On",
+    "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني.": "Registered at reception pending technical inspection.",
+    "وصف المشكلة من العميل": "Reported device issue",
+    "تم الإنشاء من لوحة المدير.": "Created from Manager dashboard.",
+    "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.": "Battery drains within two hours and shuts down unexpectedly at 25%.",
+    "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.": "Replaced degraded battery with an OEM unit and calibrated charging cycle.",
+    "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.": "Tested after repair; charging efficiency verified at 100%.",
+    "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.": "Wi-Fi disconnects frequently and applications launch slowly.",
+    "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.": "Inspecting wireless adapter and updating system drivers.",
+    "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.": "Clicking noise from inside chassis and fails to boot into OS.",
+    "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD.": "Mechanical hard drive has bad sectors; SSD upgrade recommended.",
+    "الاستقبال": "Reception",
+    "الصيانة": "Maintenance",
+    "الحساب": "Billing",
+    "المدير": "Manager",
+    "غير مدفوع": "Unpaid",
+    "مدفوع": "Paid",
 }
 
 EN_TO_AR_EXACT = {
@@ -181,53 +180,53 @@ EN_TO_AR_EXACT = {
 }
 
 PHRASE_PAIRS_AR_EN = [
-‎    ("تم استبدال", "Replaced"),
-‎    ("تم تغيير", "Replaced"),
-‎    ("تم إصلاح", "Repaired"),
-‎    ("تم تنظيف", "Cleaned"),
-‎    ("تم تحديث", "Updated"),
-‎    ("تم فحص", "Tested"),
-‎    ("تم اختبار", "Tested"),
-‎    ("تغيير المعجون الحراري", "replaced thermal paste"),
-‎    ("المعجون الحراري", "thermal paste"),
-‎    ("منفذ الشحن", "charging port"),
-‎    ("قاعدة الشحن", "charging port"),
-‎    ("اللوحة الأم", "motherboard"),
-‎    ("لوحة المفاتيح", "keyboard"),
-‎    ("الشاشة واللمس", "screen and touch"),
-‎    ("الشاشة", "screen"),
-‎    ("شاشة", "screen"),
-‎    ("البطارية", "battery"),
-‎    ("بطارية", "battery"),
-‎    ("المروحة", "cooling fan"),
-‎    ("مروحة", "cooling fan"),
-‎    ("السماعة", "speaker"),
-‎    ("الكاميرا", "camera"),
-‎    ("الواي فاي", "Wi-Fi"),
-‎    ("الشبكة", "network"),
-‎    ("النظام", "system"),
-‎    ("فورمات", "OS format"),
-‎    ("برمجة", "software setup"),
-‎    ("كسر في", "cracked"),
-‎    ("عطل في", "fault in"),
-‎    ("مشكلة في", "issue with"),
-‎    ("لا يعمل", "not working"),
-‎    ("لا يشحن", "not charging"),
-‎    ("ارتفاع الحرارة", "overheating"),
-‎    ("الجهاز", "device"),
-‎    ("أحمد", "Ahmed"),
-‎    ("محمد", "Mohammed"),
-‎    ("سارة", "Sara"),
-‎    ("نورة", "Noura"),
-‎    ("علي", "Ali"),
-‎    ("ياسر", "Yasser"),
-‎    ("خالد", "Khaled"),
-‎    ("فهد", "Fahad"),
-‎    ("عبدالله", "Abdullah"),
-‎    ("ريما", "Reema"),
-‎    ("عمر", "Omar"),
-‎    ("لينا", "Lina"),
-‎    ("سالم", "Salem"),
+    ("تم استبدال", "Replaced"),
+    ("تم تغيير", "Replaced"),
+    ("تم إصلاح", "Repaired"),
+    ("تم تنظيف", "Cleaned"),
+    ("تم تحديث", "Updated"),
+    ("تم فحص", "Tested"),
+    ("تم اختبار", "Tested"),
+    ("تغيير المعجون الحراري", "replaced thermal paste"),
+    ("المعجون الحراري", "thermal paste"),
+    ("منفذ الشحن", "charging port"),
+    ("قاعدة الشحن", "charging port"),
+    ("اللوحة الأم", "motherboard"),
+    ("لوحة المفاتيح", "keyboard"),
+    ("الشاشة واللمس", "screen and touch"),
+    ("الشاشة", "screen"),
+    ("شاشة", "screen"),
+    ("البطارية", "battery"),
+    ("بطارية", "battery"),
+    ("المروحة", "cooling fan"),
+    ("مروحة", "cooling fan"),
+    ("السماعة", "speaker"),
+    ("الكاميرا", "camera"),
+    ("الواي فاي", "Wi-Fi"),
+    ("الشبكة", "network"),
+    ("النظام", "system"),
+    ("فورمات", "OS format"),
+    ("برمجة", "software setup"),
+    ("كسر في", "cracked"),
+    ("عطل في", "fault in"),
+    ("مشكلة في", "issue with"),
+    ("لا يعمل", "not working"),
+    ("لا يشحن", "not charging"),
+    ("ارتفاع الحرارة", "overheating"),
+    ("الجهاز", "device"),
+    ("أحمد", "Ahmed"),
+    ("محمد", "Mohammed"),
+    ("سارة", "Sara"),
+    ("نورة", "Noura"),
+    ("علي", "Ali"),
+    ("ياسر", "Yasser"),
+    ("خالد", "Khaled"),
+    ("فهد", "Fahad"),
+    ("عبدالله", "Abdullah"),
+    ("ريما", "Reema"),
+    ("عمر", "Omar"),
+    ("لينا", "Lina"),
+    ("سالم", "Salem"),
 ]
 
 SORTED_AR_EXACT = sorted(AR_TO_EN_EXACT.items(), key=lambda x: len(x[0]), reverse=True)
@@ -260,7 +259,8 @@ def normalize_phone_key(phone_str):
 
 
 def normalize_sn_key(sn_str):
-    return re.sub(r"[\s\-_]+", "", normalize_digits(sn_str)).upper()
+    cleaned = re.sub(r"[\s\-_]+", "", normalize_digits(sn_str)).upper()
+    return "" if cleaned in {"", "SN"} else cleaned
 
 
 def tr_val(val, lang):
@@ -452,7 +452,7 @@ def generate_unique_ticket_id():
 
 
 def parse_sar_amount(val_str):
-    if not val_str:
+    if val_str is None:
         return 0.0
     cleaned = re.sub(r"[^\d.]", "", normalize_digits(val_str).replace(",", ""))
     try:
@@ -566,6 +566,105 @@ def get_delivery_state(exp_date_str, pay_code="Unpaid"):
         return "ontime"
 
 
+def render_responsive_table(df_view, is_rtl, badge_cols=None, id_cols=None):
+    badge_cols = set(badge_cols or [])
+    id_cols = set(id_cols or [])
+    direction = "rtl" if is_rtl else "ltr"
+    align = "right" if is_rtl else "left"
+    e = html.escape
+
+    headers_html = "".join(
+        f'<th style="padding:10px 12px;background:#eef2ff;color:#1e1b4b;font-weight:800;'
+        f'font-size:12.5px;text-align:{align};border-bottom:2px solid #c7d2fe;white-space:nowrap;">{e(str(c))}</th>'
+        for c in df_view.columns
+    )
+
+    paid_set = {"مدفوع", "Paid"}
+    unpaid_set = {"غير مدفوع", "Unpaid"}
+    stage_set = {"الاستقبال", "الصيانة", "الحساب", "Reception", "Maintenance", "Billing"}
+
+    rows_html = []
+    for idx, (_, r) in enumerate(df_view.iterrows()):
+        bg = "#ffffff" if idx % 2 == 0 else "#f8fafc"
+        cells = []
+        for col in df_view.columns:
+            val_s = str(r[col] if pd.notna(r[col]) else "-")
+            if col in id_cols:
+                cell_inner = (
+                    f'<span style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;'
+                    f'padding:2px 9px;border-radius:999px;font-weight:700;font-size:12px;white-space:nowrap;">'
+                    f'{e(val_s)}</span>'
+                )
+            elif col in badge_cols:
+                if val_s in paid_set:
+                    b_bg, b_fg, b_bd = "#dcfce7", "#15803d", "#86efac"
+                elif val_s in unpaid_set:
+                    b_bg, b_fg, b_bd = "#fef3c7", "#b45309", "#fcd34d"
+                elif val_s in stage_set:
+                    b_bg, b_fg, b_bd = "#f1f5f9", "#334155", "#cbd5e1"
+                else:
+                    b_bg, b_fg, b_bd = "#eef2ff", "#4338ca", "#c7d2fe"
+                cell_inner = (
+                    f'<span style="background:{b_bg};color:{b_fg};border:1px solid {b_bd};'
+                    f'padding:2px 10px;border-radius:999px;font-weight:700;font-size:11.5px;white-space:nowrap;">'
+                    f'{e(val_s)}</span>'
+                )
+            else:
+                cell_inner = e(val_s)
+
+            cells.append(
+                f'<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;'
+                f'font-size:12.5px;text-align:{align};vertical-align:middle;">{cell_inner}</td>'
+            )
+        rows_html.append(f'<tr style="background:{bg};">{"".join(cells)}</tr>')
+
+    table_html = (
+        f'<div dir="{direction}" style="width:100%;overflow-x:auto;border:1px solid #cbd5e1;'
+        f'border-radius:12px;background:#ffffff;box-shadow:0 2px 8px rgba(15,23,42,0.04);margin-bottom:10px;">'
+        f'<table style="width:100%;border-collapse:collapse;direction:{direction};text-align:{align};">'
+        f'<thead><tr>{headers_html}</tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody>'
+        f'</table>'
+        f'</div>'
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_distribution_bars(series_counts, title_md, bar_color, is_rtl):
+    st.markdown(title_md)
+    direction = "rtl" if is_rtl else "ltr"
+    align = "right" if is_rtl else "left"
+    e = html.escape
+    total_items = int(series_counts.sum()) if len(series_counts) > 0 else 0
+    max_val = int(series_counts.max()) if len(series_counts) > 0 else 1
+    max_val = max(max_val, 1)
+
+    rows = []
+    for label, count in series_counts.items():
+        cnt = int(count)
+        pct_bar = round((cnt / max_val) * 100, 1)
+        pct_share = round((cnt / total_items) * 100) if total_items > 0 else 0
+        rows.append(
+            f'<div style="margin-bottom:10px;">'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:4px;">'
+            f'<span style="font-weight:700;color:#1e1b4b;">{e(str(label))}</span>'
+            f'<span style="font-weight:700;color:{bar_color};background:#f8fafc;border:1px solid #e2e8f0;padding:1px 8px;border-radius:999px;font-size:11.5px;">{cnt} ({pct_share}%)</span>'
+            f'</div>'
+            f'<div style="width:100%;height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;">'
+            f'<div style="width:{pct_bar}%;height:100%;background:{bar_color};border-radius:999px;"></div>'
+            f'</div>'
+            f'</div>'
+        )
+
+    card = (
+        f'<div dir="{direction}" style="direction:{direction};text-align:{align};background:#ffffff;'
+        f'border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;box-shadow:0 3px 10px rgba(15,23,42,0.04);margin-bottom:10px;">'
+        f'{"".join(rows)}'
+        f'</div>'
+    )
+    st.markdown(card, unsafe_allow_html=True)
+
+
 def render_unified_document_card(
     row_dict,
     stage_label,
@@ -665,7 +764,7 @@ def render_unified_document_card(
             f'</div>'
             f'</div>'
         )
-        card_height = 575
+        card_height = 635
     else:
         doc_title = "إيصال استلام ومتابعة الجهاز" if is_rtl else "Device Intake & Tracking Receipt"
         badge_bg = "#eef2ff"
@@ -695,13 +794,13 @@ def render_unified_document_card(
             f'</div>'
             f'</div>'
         )
-        card_height = 460
+        card_height = 515
 
     card_html = (
         f'<style>'
         f'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap");'
         f':root {{ color-scheme: light; }}'
-        f'body {{ margin:0; background:#ffffff; color:#0f172a; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
+        f'body {{ margin:0; background:transparent; color:#0f172a; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
         f'@media print {{ .no-print {{ display:none !important; }} }}'
         f'</style>'
         f'<div dir="{direction}" style="font-family:\'Cairo\',Segoe UI,Tahoma,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:18px 20px;color:#0f172a;box-shadow:0 8px 24px rgba(30,27,75,0.08);">'
@@ -712,7 +811,7 @@ def render_unified_document_card(
         f'</div>'
         f'<span style="background:{badge_bg};color:{badge_fg};border:1px solid {badge_border};padding:5px 14px;border-radius:999px;font-weight:700;font-size:12px;">{e(badge_text)}</span>'
         f'</div>'
-        f'<div style="display:grid;grid-template-columns:repeat(2,minmax(140px,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:11px;border-radius:12px;margin-bottom:12px;font-size:12px;">'
+        f'<div style="display:grid;grid-template-columns:repeat(2,minmax(130px,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:11px;border-radius:12px;margin-bottom:12px;font-size:12px;">'
         f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">{e(lbl_customer)}</span><strong style="color:#1e1b4b;">{e(cust_val)}</strong></div>'
         f'<div style="background:#ffffff;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0;"><span style="color:#64748b;display:block;font-size:10.5px;">{e(lbl_mobile)}</span><strong style="color:#1e1b4b;">{e(str(row_dict.get("customer_phone", "-")))}</strong></div>'
         f'{third_cell}'
@@ -805,7 +904,7 @@ def render_all_customers_single_invoice(df_src, is_rtl):
         f'<style>'
         f'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap");'
         f':root {{ color-scheme: light; }}'
-        f'body {{ margin:0; background:#ffffff; color:#0f172a; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
+        f'body {{ margin:0; background:transparent; color:#0f172a; font-family:"Cairo",Segoe UI,Tahoma,sans-serif; }}'
         f'@media print {{ .no-print {{ display:none !important; }} }}'
         f'</style>'
         f'<div dir="{direction}" style="font-family:\'Cairo\',Segoe UI,Tahoma,sans-serif;background:#ffffff;border:1.5px solid #c7d2fe;border-top:5px solid #4f46e5;border-radius:16px;padding:20px;color:#0f172a;">'
@@ -828,25 +927,25 @@ def render_all_customers_single_invoice(df_src, is_rtl):
         f'</div>'
         f'</div>'
     )
-    dynamic_h = min(840, max(340, 235 + len(df_src) * 165))
+    dynamic_h = min(840, max(350, 245 + len(df_src) * 165))
     components.html(card_html, height=dynamic_h, scrolling=True)
 
 
 DEVICE_BRANDS = {
     "ar": {
-‎        "جوال ذكي": [
+        "جوال ذكي": [
             "Apple", "Samsung", "Huawei", "Xiaomi", "Honor",
             "Oppo", "Realme", "Google Pixel", "OnePlus", "Vivo", "Nokia", "أخرى"
         ],
-‎        "آيباد / جهاز لوحي": [
+        "آيباد / جهاز لوحي": [
             "Apple", "Samsung", "Huawei",
             "Lenovo", "Xiaomi", "Microsoft", "أخرى"
         ],
-‎        "لابتوب": [
+        "لابتوب": [
             "Apple", "Dell", "HP", "Lenovo", "Asus",
             "Acer", "MSI", "Microsoft", "Huawei", "Toshiba", "أخرى"
         ],
-‎        "كمبيوتر مكتبي": [
+        "كمبيوتر مكتبي": [
             "Dell", "HP", "Lenovo", "Apple",
             "Asus", "Acer", "MSI", "Gigabyte", "تجميع خاص", "أخرى"
         ],
@@ -938,21 +1037,21 @@ def load_demo_data():
         sample_tickets = [
             (
                 "TK-40101", "ريما القحطاني", "سالم الدوسري", "0501122334", "SN-IP-77412",
-‎                "جوال ذكي", "Apple",
-‎                "256 جيجابايت | نظام آيفون | 2 سنوات",
-‎                "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.",
-‎                "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.",
-‎                "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.",
-‎                "", "إصلاح عطل / استبدال قطعة", "Billing", "Paid", "مدى",
+                "جوال ذكي", "Apple",
+                "256 جيجابايت | نظام آيفون | 2 سنوات",
+                "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.",
+                "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.",
+                "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.",
+                "", "إصلاح عطل / استبدال قطعة", "Billing", "Paid", "مدى",
                 str(today_date - timedelta(days=2)), "فهد المطيري", "287.50 ر.س",
                 append_history(
                     append_history(
                         append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
-‎                        "الصيانة",
-‎                        "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة."
+                        "الصيانة",
+                        "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة."
                     ),
-‎                    "الحساب",
-‎                    "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية."
+                    "الحساب",
+                    "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية."
                 ),
                 str(today_date - timedelta(days=1)), "0", "1",
                 json.dumps(["فحص الشحن والبطارية", "اختبار الكاميرا والصوت", "اختبار الشبكة والواي فاي"], ensure_ascii=False),
@@ -960,34 +1059,34 @@ def load_demo_data():
             ),
             (
                 "TK-40102", "عمر الزهراني", "سالم الدوسري", "0559988776", "SN-HP-61904",
-‎                "لابتوب", "HP",
-‎                "8 جيجابايت | قرص تخزين سريع | 2 سنوات",
-‎                "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.",
-‎                "لم يُسجل بعد",
-‎                "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.",
-‎                "", "صيانة برمجية ونظام", "Maintenance", "Unpaid", "لم يُحدد بعد",
+                "لابتوب", "HP",
+                "8 جيجابايت | قرص تخزين سريع | 2 سنوات",
+                "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.",
+                "لم يُسجل بعد",
+                "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.",
+                "", "صيانة برمجية ونظام", "Maintenance", "Unpaid", "لم يُحدد بعد",
                 str(today_date - timedelta(days=1)), "خالد الشمري", "90 ر.س",
                 append_history(
                     append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
-‎                    "الصيانة",
-‎                    "الجهاز قيد الفحص الفني."
+                    "الصيانة",
+                    "الجهاز قيد الفحص الفني."
                 ),
                 str(today_date + timedelta(days=1)), "0", "1", "[]",
                 "0", "90"
             ),
             (
                 "TK-40103", "لينا الشهري", "سالم الدوسري", "0544433221", "SN-LN-48290",
-‎                "كمبيوتر مكتبي", "Lenovo",
-‎                "8 جيجابايت | قرص صلب تقليدي | 8 سنوات",
-‎                "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.",
-‎                "لم يُسجل بعد",
-‎                "تم فحص القرص الميكانيكي ويوصى بالترقية إلى قرص تخزين سريع.",
-‎                "", "توصية باستبدال الجهاز", "Maintenance", "Unpaid", "لم يُحدد بعد",
+                "كمبيوتر مكتبي", "Lenovo",
+                "8 جيجابايت | قرص صلب تقليدي | 8 سنوات",
+                "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.",
+                "لم يُسجل بعد",
+                "تم فحص القرص الميكانيكي ويوصى بالترقية إلى قرص تخزين سريع.",
+                "", "توصية باستبدال الجهاز", "Maintenance", "Unpaid", "لم يُحدد بعد",
                 str(today_date - timedelta(days=3)), "عبدالله الحربي", "350 ر.س",
                 append_history(
                     append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
-‎                    "الصيانة",
-‎                    "تم تحويل التذكرة إلى قسم الصيانة للفحص."
+                    "الصيانة",
+                    "تم تحويل التذكرة إلى قسم الصيانة للفحص."
                 ),
                 str(today_date - timedelta(days=1)), "0", "1", "[]",
                 "250", "100"
@@ -1033,10 +1132,13 @@ TEXTS = {
         "default_tech": "فهد المطيري",
         "other_tech_opt": "فني آخر (اكتب الاسم)",
         "ms_placeholder": "اختر خياراً أو أكثر...",
-        "chart_count_col": "عدد التذاكر",
-        "chart_stage_axis": "القسم",
-        "chart_tech_axis": "الفني",
-        "active_ticket_bar": "التذكرة النشطة: <span class='pill-id'>{tid}</span> &nbsp;|&nbsp; العميل: <strong>{cust}</strong> &nbsp;|&nbsp; الجهاز: <strong>{dev}</strong> &nbsp;|&nbsp; القسم: <strong>{stage}</strong> &nbsp;|&nbsp; الدفع: <strong>{pay}</strong>",
+        "active_ticket_bar": (
+            "<span class='strip-item'>التذكرة النشطة: <span class='pill-id'>{tid}</span></span>"
+            "<span class='strip-item'>العميل: <strong>{cust}</strong></span>"
+            "<span class='strip-item'>الجهاز: <strong>{dev}</strong></span>"
+            "<span class='strip-item'>القسم: <strong>{stage}</strong></span>"
+            "<span class='strip-item'>الدفع: <strong>{pay}</strong></span>"
+        ),
         "rec_title": "🛎️ قسم الاستقبال — تسجيل العميل ومواصفات الجهاز وإيصال المتابعة",
         "rec_caption": "توثيق سريع لبيانات العميل ومواصفات الجهاز وموعد التسليم المتوقع مع كشف تلقائي للعملاء المتكررين.",
         "new_tid_msg": "**رقم التذكرة والفاتورة المخصص:** `{tid}`",
@@ -1044,6 +1146,7 @@ TEXTS = {
         "rec_staff": "اسم موظف الاستقبال",
         "mobile": "رقم الجوال",
         "sn": "الرقم التسلسلي",
+        "missing_cust_err": "⚠️ يرجى إدخال اسم العميل قبل حفظ التذكرة.",
         "returning_cust_alert": "⭐ **عميل متكرر مسجل مسبقاً!** تم العثور على **{cnt}** زيارة/تذكرة سابقة (تطابق عبر: **{reasons}**).",
         "returning_hist_title": "📜 عرض سجل الزيارات السابقة للعميل ({cnt})",
         "dev_type": "نوع الجهاز",
@@ -1062,12 +1165,12 @@ TEXTS = {
         "exp_delivery_lbl": "موعد التسليم المتوقع",
         "quick_issues_lbl": "اختيار سريع للأعطال الشائعة (يُضاف للوصف تلقائياً):",
         "quick_issues_opts": [
-‎            "كسر في الشاشة / اللمس",
-‎            "ضعف أو تلف البطارية",
-‎            "عطل في منفذ الشحن",
-‎            "بطء النظام / فورمات وبرمجة",
-‎            "ارتفاع الحرارة وتنظيف داخلي",
-‎            "الجهاز لا يعمل نهائياً",
+            "كسر في الشاشة / اللمس",
+            "ضعف أو تلف البطارية",
+            "عطل في منفذ الشحن",
+            "بطء النظام / فورمات وبرمجة",
+            "ارتفاع الحرارة وتنظيف داخلي",
+            "الجهاز لا يعمل نهائياً",
         ],
         "init_note": "وصف المشكلة من العميل عند الاستقبال:",
         "init_note_ph": "اكتب تفاصيل العطل أو أي ملاحظات ظاهرية على هيكل الجهاز...",
@@ -1091,17 +1194,17 @@ TEXTS = {
         "wa_bill_title": "📲 رسالة واتساب جاهزة للعميل (الجاهزية والفاتورة)",
         "wa_open_btn": "💬 إرسال عبر واتساب مباشرة",
         "wa_rec_template": (
-‎            "مرحباً {cust}، تم استلام جهازك ({dev}) في مركز الصيانة.\n"
-‎            "رقم التذكرة: {tid}\n"
-‎            "موعد التسليم المتوقع: {exp}\n"
-‎            "شكراً لثقتك بنا."
+            "مرحباً {cust}، تم استلام جهازك ({dev}) في مركز الصيانة.\n"
+            "رقم التذكرة: {tid}\n"
+            "موعد التسليم المتوقع: {exp}\n"
+            "شكراً لثقتك بنا."
         ),
         "wa_bill_template": (
-‎            "مرحباً {cust}، جهازك ({dev}) جاهز للاستلام.\n"
-‎            "رقم التذكرة: {tid}\n"
-‎            "ما تم إنجازه: {rep}\n"
-‎            "الإجمالي شامل الضريبة (15%): {total}\n"
-‎            "حالة الدفع: {pay}"
+            "مرحباً {cust}، جهازك ({dev}) جاهز للاستلام.\n"
+            "رقم التذكرة: {tid}\n"
+            "ما تم إنجازه: {rep}\n"
+            "الإجمالي شامل الضريبة (15%): {total}\n"
+            "حالة الدفع: {pay}"
         ),
         "overdue_badge": "⏰ متأخرة عن موعد التسليم ({exp})",
         "due_today_badge": "📅 موعد التسليم اليوم ({exp})",
@@ -1123,19 +1226,19 @@ TEXTS = {
         "qa_lbl": "قائمة فحص الجودة قبل التسليم:",
         "qa_prefix": "فحص الجودة",
         "qa_opts": [
-‎            "فحص الشحن والبطارية",
-‎            "اختبار الشاشة واللمس",
-‎            "اختبار الكاميرا والصوت",
-‎            "اختبار الشبكة والواي فاي",
-‎            "تنظيف الجهاز وإزالة البصمات",
+            "فحص الشحن والبطارية",
+            "اختبار الشاشة واللمس",
+            "اختبار الكاميرا والصوت",
+            "اختبار الشبكة والواي فاي",
+            "تنظيف الجهاز وإزالة البصمات",
         ],
         "cost_sec": "#### 2️⃣ تفصيل التكلفة (قطع الغيار + أجور الصيانة) والتقرير الفني",
         "decision_lbl": "الإجراء / التشخيص النهائي",
         "decision_opts": [
-‎            "إصلاح عطل / استبدال قطعة",
-‎            "صيانة برمجية ونظام",
-‎            "صيانة وقائية وتنظيف",
-‎            "توصية باستبدال الجهاز",
+            "إصلاح عطل / استبدال قطعة",
+            "صيانة برمجية ونظام",
+            "صيانة وقائية وتنظيف",
+            "توصية باستبدال الجهاز",
         ],
         "parts_cost_lbl": "تكلفة قطع الغيار (ر.س)",
         "labor_cost_lbl": "أجور الصيانة / اليد (ر.س)",
@@ -1233,18 +1336,18 @@ TEXTS = {
         "clear_all": "🗑️ مسح جميع التذاكر",
         "about_title": "📌 نبذة عن النظام والسياسات التشغيلية",
         "about_desc": (
-‎            "منصة متكاملة لإدارة مراكز الصيانة والدعم الفني تربط الاستقبال بالصيانة والحساب والإدارة في مسار رقمي موحد "
-‎            "مع فحص الجودة، تنبيهات مواعيد التسليم، والفوترة الضريبية."
+            "منصة متكاملة لإدارة مراكز الصيانة والدعم الفني تربط الاستقبال بالصيانة والحساب والإدارة في مسار رقمي موحد "
+            "مع فحص الجودة، تنبيهات مواعيد التسليم، والفوترة الضريبية."
         ),
         "mgr_creds_title": "#### 🔑 بيانات دخول قسم المدير (لمسؤولي التوظيف والمستعرضين)",
         "mgr_pin_line": "**رقم الدخول الخاص بالمدير:** `{pin}`",
         "mgr_pin_hint": "انتقل إلى تبويب «المدير» وأدخل الرقم أعلاه لتجربة التحليلات المالية، حساب صافي الأرباح، تصدير البيانات، والتقرير الموحد.",
         "feats_title": "#### ✨ أبرز الإضافات والمزايا التشغيلية:",
         "feats": [
-‎            "- **تفصيل قطع الغيار وأجور اليد:** فصل تكلفة القطع عن أجور الصيانة لحساب صافي الأرباح بدقة في لوحة المدير.",
-‎            "- **مراقبة مواعيد التسليم:** تنبيهات تلقائية للتذاكر المتأخرة أو المستحقة اليوم.",
-‎            "- **إشعارات واتساب الجاهزة:** إرسال تفاصيل الاستلام أو الفاتورة الضريبية للعميل بضغطة زر.",
-‎            "- **سجل العميل المتكرر وفحص الجودة:** كشف الزيارات السابقة وتوثيق اختبارات الجهاز قبل التسليم.",
+            "- **تفصيل قطع الغيار وأجور اليد:** فصل تكلفة القطع عن أجور الصيانة لحساب صافي الأرباح بدقة في لوحة المدير.",
+            "- **مراقبة مواعيد التسليم:** تنبيهات تلقائية للتذاكر المتأخرة أو المستحقة اليوم.",
+            "- **إشعارات واتساب الجاهزة:** إرسال تفاصيل الاستلام أو الفاتورة الضريبية للعميل بضغطة زر.",
+            "- **سجل العميل المتكرر وفحص الجودة:** كشف الزيارات السابقة وتوثيق اختبارات الجهاز قبل التسليم.",
         ],
     },
     "en": {
@@ -1272,10 +1375,13 @@ TEXTS = {
         "default_tech": "Fahad Al-Mutairi",
         "other_tech_opt": "Other Technician (Type Name)",
         "ms_placeholder": "Choose one or more options...",
-        "chart_count_col": "Tickets",
-        "chart_stage_axis": "Stage",
-        "chart_tech_axis": "Technician",
-        "active_ticket_bar": "Active Ticket: <span class='pill-id'>{tid}</span> &nbsp;|&nbsp; Customer: <strong>{cust}</strong> &nbsp;|&nbsp; Device: <strong>{dev}</strong> &nbsp;|&nbsp; Stage: <strong>{stage}</strong> &nbsp;|&nbsp; Payment: <strong>{pay}</strong>",
+        "active_ticket_bar": (
+            "<span class='strip-item'>Active Ticket: <span class='pill-id'>{tid}</span></span>"
+            "<span class='strip-item'>Customer: <strong>{cust}</strong></span>"
+            "<span class='strip-item'>Device: <strong>{dev}</strong></span>"
+            "<span class='strip-item'>Stage: <strong>{stage}</strong></span>"
+            "<span class='strip-item'>Payment: <strong>{pay}</strong></span>"
+        ),
         "rec_title": "🛎️ Reception — Intake, Specs & Tracking Receipt",
         "rec_caption": "Fast intake with device specs, expected delivery tracking, and returning customer detection.",
         "new_tid_msg": "**Ticket & Invoice ID:** `{tid}`",
@@ -1283,6 +1389,7 @@ TEXTS = {
         "rec_staff": "Receptionist Name",
         "mobile": "Mobile Number",
         "sn": "Serial Number / IMEI",
+        "missing_cust_err": "⚠️ Please enter the customer's name before saving the ticket.",
         "returning_cust_alert": "⭐ **Returning Customer/Device Detected!** Found **{cnt}** previous visit(s) (matched by: **{reasons}**).",
         "returning_hist_title": "📜 View Previous Customer Visits ({cnt})",
         "dev_type": "Device Type",
@@ -1515,13 +1622,15 @@ if "show_mgr_all_invoice" not in st.session_state:
 if "flash_notice" not in st.session_state:
     st.session_state.flash_notice = ""
 
-_, lang_col1, lang_col2 = st.columns([4, 1.3, 1.3])
+# Top compact horizontal language switcher (always side-by-side)
+st.markdown('<div class="lang-bar-anchor"></div>', unsafe_allow_html=True)
+lang_col1, lang_col2 = st.columns(2)
 with lang_col1:
-    if st.button("🇸🇦 العربية", type="primary" if st.session_state.lang == "ar" else "secondary", key="btn_lang_ar"):
+    if st.button("🇸🇦 العربية", type="primary" if st.session_state.lang == "ar" else "secondary", use_container_width=True, key="btn_lang_ar"):
         st.session_state.lang = "ar"
         st.rerun()
 with lang_col2:
-    if st.button("🇬🇧 English", type="primary" if st.session_state.lang == "en" else "secondary", key="btn_lang_en"):
+    if st.button("🇬🇧 English", type="primary" if st.session_state.lang == "en" else "secondary", use_container_width=True, key="btn_lang_en"):
         st.session_state.lang = "en"
         st.rerun()
 
@@ -1545,8 +1654,6 @@ st.markdown(
     }}
 
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
-        direction: {t["dir"]};
-        text-align: {t["align"]};
         background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%) !important;
         color: #0f172a !important;
     }}
@@ -1556,20 +1663,40 @@ st.markdown(
         backdrop-filter: blur(8px);
     }}
 
-    .stMarkdown, .stMarkdown p, .stMarkdown li, label, span, div[data-testid="stText"] {{
+    .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4,
+    [data-testid="stCaptionContainer"], [data-testid="stAlertContainer"] {{
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
         color: #0f172a;
     }}
 
     .block-container {{
         max-width: 860px;
-        padding-top: 1.1rem;
+        padding-top: 0.9rem;
         padding-bottom: 3.5rem;
     }}
 
+    /* Keep top language bar strictly horizontal even on narrow viewports */
+    [data-testid="stElementContainer"]:has(.lang-bar-anchor) + [data-testid="stElementContainer"] [data-testid="stHorizontalBlock"],
+    .element-container:has(.lang-bar-anchor) + .element-container [data-testid="stHorizontalBlock"] {{
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 10px !important;
+        margin-bottom: 6px !important;
+    }}
+    [data-testid="stElementContainer"]:has(.lang-bar-anchor) + [data-testid="stElementContainer"] [data-testid="stColumn"],
+    .element-container:has(.lang-bar-anchor) + .element-container [data-testid="stColumn"] {{
+        flex: 1 1 50% !important;
+        min-width: 0 !important;
+    }}
+
     .app-banner {{
+        direction: {t["dir"]};
+        text-align: {t["align"]};
         background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #3730a3 100%) !important;
         color: #ffffff !important;
-        padding: 22px 24px;
+        padding: 20px 22px;
         border-radius: 18px;
         margin-bottom: 14px;
         box-shadow: 0 12px 28px -6px rgba(30, 27, 75, 0.25);
@@ -1589,34 +1716,39 @@ st.markdown(
     .app-banner h2 {{
         margin: 0 0 6px 0;
         color: #ffffff !important;
-        font-size: 22px;
+        font-size: 21px;
         font-weight: 800;
+        line-height: 1.35;
     }}
     .app-banner p {{
         margin: 0;
         color: #c7d2fe !important;
-        font-size: 13.5px;
+        font-size: 13px;
+        line-height: 1.5;
     }}
 
     div[data-testid="stTabs"] [data-baseweb="tab-list"] {{
+        direction: {t["dir"]};
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
         border-radius: 14px !important;
         padding: 6px !important;
         gap: 6px !important;
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
-        overflow-x: auto !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
     }}
     div[data-testid="stTabs"] button[data-baseweb="tab"] {{
         border-radius: 10px !important;
-        padding: 10px 16px !important;
+        padding: 8px 13px !important;
         font-weight: 700 !important;
-        font-size: 14px !important;
+        font-size: 13px !important;
         color: #334155 !important;
         background: #f8fafc !important;
-        border: 1px solid transparent !important;
+        border: 1px solid #e2e8f0 !important;
         transition: all 0.18s ease !important;
         white-space: nowrap !important;
+        flex: 1 1 auto !important;
     }}
     div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {{
         background: #eef2ff !important;
@@ -1625,6 +1757,7 @@ st.markdown(
     div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {{
         background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
         color: #ffffff !important;
+        border-color: transparent !important;
         box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28) !important;
     }}
     div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] p,
@@ -1637,16 +1770,28 @@ st.markdown(
     }}
 
     .active-strip {{
+        direction: {t["dir"]};
+        text-align: {t["align"]};
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 14px;
         background: linear-gradient(90deg, #eef2ff 0%, #f5f3ff 100%) !important;
         border: 1px solid #c7d2fe !important;
         border-inline-start: 4px solid #4f46e5 !important;
         border-radius: 12px;
-        padding: 11px 16px;
+        padding: 10px 14px;
         margin-top: 6px;
         margin-bottom: 14px;
-        font-size: 13.5px;
+        font-size: 13px;
         color: #1e1b4b !important;
         box-shadow: 0 2px 6px rgba(79, 70, 229, 0.06);
+    }}
+    .strip-item {{
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
     }}
     .pill-id {{
         background: #4f46e5 !important;
@@ -1654,14 +1799,14 @@ st.markdown(
         padding: 2px 10px;
         border-radius: 999px;
         font-weight: 700;
-        font-size: 12.5px;
+        font-size: 12px;
     }}
 
     div[data-testid="stVerticalBlockBorderWrapper"] {{
         background-color: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
         border-radius: 16px !important;
-        padding: 6px !important;
+        padding: 8px !important;
         box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
     }}
 
@@ -1679,7 +1824,8 @@ st.markdown(
         background: linear-gradient(135deg, #4338ca 0%, #312e81 100%) !important;
         color: #ffffff !important;
     }}
-    .stButton > button {{
+    .stButton > button,
+    .stDownloadButton > button {{
         width: 100%;
         min-height: 44px;
         font-size: 13.5px;
@@ -1690,24 +1836,29 @@ st.markdown(
         border: 1.5px solid #cbd5e1 !important;
         transition: all 0.18s ease;
     }}
-    .stButton > button:hover {{
+    .stButton > button:hover,
+    .stDownloadButton > button:hover {{
         border-color: #4f46e5 !important;
         background-color: #eef2ff !important;
         color: #3730a3 !important;
     }}
 
     div[data-testid="stMetric"] {{
+        direction: {t["dir"]};
+        text-align: {t["align"]};
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
         border-top: 3.5px solid #4f46e5 !important;
         border-radius: 14px;
-        padding: 14px 16px;
+        padding: 12px 14px;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }}
     div[data-testid="stMetricValue"] {{
-        font-size: 19px;
+        font-size: 17px;
         font-weight: 800;
         color: #1e1b4b !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
     }}
     div[data-testid="stMetricLabel"] {{
         color: #64748b !important;
@@ -1715,6 +1866,15 @@ st.markdown(
         font-weight: 600;
     }}
 
+    [data-testid="stWidgetLabel"] {{
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
+        width: 100% !important;
+    }}
+    [data-testid="stCheckbox"] label {{
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
+    }}
     div[data-baseweb="input"] > div,
     div[data-baseweb="select"] > div,
     textarea,
@@ -1732,19 +1892,23 @@ st.markdown(
         background-color: #ffffff !important;
         color: #0f172a !important;
     }}
-    div[data-testid="stDataFrame"] {{
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 12px;
-        overflow: hidden;
-        background-color: #ffffff !important;
+
+    [data-testid="stCode"] pre,
+    [data-testid="stCode"] code {{
+        direction: {t["dir"]} !important;
+        text-align: {t["align"]} !important;
+        font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif !important;
+        white-space: pre-wrap !important;
     }}
 
     .audit-item {{
+        direction: {t["dir"]};
+        text-align: {t["align"]};
         background: #f8fafc !important;
         border: 1px solid #e2e8f0 !important;
         border-inline-start: 3.5px solid #6366f1 !important;
         border-radius: 8px;
-        padding: 7px 12px;
+        padding: 8px 12px;
         margin-bottom: 6px;
         font-size: 12.5px;
         color: #334155 !important;
@@ -1801,7 +1965,7 @@ if st.session_state.flash_notice:
 tab_rec, tab_maint, tab_bill, tab_mgr, tab_about = st.tabs(t["dept_tabs"])
 
 # ==========================================
-‎# 0. الاستقبال / Reception
+# 0. الاستقبال / Reception
 # ==========================================
 with tab_rec:
     st.subheader(t["rec_title"])
@@ -1866,9 +2030,9 @@ with tab_rec:
 
         c_dt, c_exp = st.columns(2)
         with c_dt:
-            ticket_date = st.date_input(t["rec_date"], datetime.now(), key="rec_date")
+            ticket_date = st.date_input(t["rec_date"], datetime.now().date(), key="rec_date")
         with c_exp:
-            expected_delivery = st.date_input(t["exp_delivery_lbl"], datetime.now() + timedelta(days=2), key="rec_exp_del")
+            expected_delivery = st.date_input(t["exp_delivery_lbl"], (datetime.now() + timedelta(days=2)).date(), key="rec_exp_del")
 
         quick_faults = st.multiselect(
             t["quick_issues_lbl"],
@@ -1887,74 +2051,78 @@ with tab_rec:
             else:
                 assigned_tech = tech_choice
 
-        if st.button(t["save_rec_btn"], type="primary", key="rec_save_btn"):
-            next_stage = "Maintenance" if go_to_maint else "Reception"
-            tags_prefix = f"[{' + '.join(quick_faults)}] " if quick_faults else ""
-            raw_issue = initial_note.strip() if initial_note.strip() else ("" if quick_faults else t["default_rec_note"])
-            issue_val = f"{tags_prefix}{raw_issue}".strip()
+        if st.button(t["save_rec_btn"], type="primary", use_container_width=True, key="rec_save_btn"):
+            if not customer_name.strip():
+                st.error(t["missing_cust_err"])
+            else:
+                next_stage = "Maintenance" if go_to_maint else "Reception"
+                tags_prefix = f"[{' + '.join(quick_faults)}] " if quick_faults else ""
+                raw_issue = initial_note.strip() if initial_note.strip() else ("" if quick_faults else t["default_rec_note"])
+                issue_val = f"{tags_prefix}{raw_issue}".strip()
 
-            age_unit = "سنوات" if cur_lang == "ar" and device_age != 1 else ("سنة" if cur_lang == "ar" else "yrs")
-            specs_val = f"{spec_a} | {spec_b} | {device_age} {age_unit}"
+                age_unit = "سنوات" if cur_lang == "ar" and device_age != 1 else ("سنة" if cur_lang == "ar" else "yrs")
+                specs_val = f"{spec_a} | {spec_b} | {device_age} {age_unit}"
+                sn_clean = normalize_digits(device_sn) or f"SN-{random.randint(100000, 999999)}"
 
-            init_hist = append_history(
-                "[]",
-                t["depts"][0],
-                t["rec_hist_fmt"].format(stage=t["stage_lbl"][next_stage], tech=assigned_tech),
-            )
+                init_hist = append_history(
+                    "[]",
+                    t["depts"][0],
+                    t["rec_hist_fmt"].format(stage=t["stage_lbl"][next_stage], tech=assigned_tech),
+                )
 
-            cursor.execute("""
-                INSERT OR REPLACE INTO tickets (
-                    ticket_id, customer_name, reception_staff, customer_phone, device_sn,
-                    device_type, brand, device_specs, customer_issue, repaired_text,
-                    tech_notes, priority, decision, stage, payment_status, payment_method,
-                    ticket_date, technician_name, cost_est, status_history,
-                    expected_delivery, discount_val, vat_included, qa_checks,
-                    parts_cost, labor_cost
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                active_new_id,
-                customer_name.strip(),
-                reception_staff.strip(),
-                normalize_digits(customer_phone),
-                normalize_digits(device_sn),
-                device_type,
-                brand,
-                specs_val,
-                issue_val,
-                t["repaired_empty_msg"],
-                "",
-                "",
-                tr_val("Pending", cur_lang),
-                next_stage,
-                "Unpaid",
-                t["unassigned_method"],
-                str(ticket_date),
-                assigned_tech,
-                format_sar(0, cur_lang),
-                init_hist,
-                str(expected_delivery),
-                "0",
-                "1",
-                "[]",
-                "0",
-                "0",
-            ))
-            conn.commit()
+                cursor.execute("""
+                    INSERT OR REPLACE INTO tickets (
+                        ticket_id, customer_name, reception_staff, customer_phone, device_sn,
+                        device_type, brand, device_specs, customer_issue, repaired_text,
+                        tech_notes, priority, decision, stage, payment_status, payment_method,
+                        ticket_date, technician_name, cost_est, status_history,
+                        expected_delivery, discount_val, vat_included, qa_checks,
+                        parts_cost, labor_cost
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    active_new_id,
+                    customer_name.strip(),
+                    reception_staff.strip() or t["default_staff"],
+                    normalize_digits(customer_phone) or "-",
+                    sn_clean,
+                    device_type,
+                    brand,
+                    specs_val,
+                    issue_val,
+                    t["repaired_empty_msg"],
+                    "",
+                    "",
+                    tr_val("Pending", cur_lang),
+                    next_stage,
+                    "Unpaid",
+                    t["unassigned_method"],
+                    str(ticket_date),
+                    assigned_tech,
+                    format_sar(0, cur_lang),
+                    init_hist,
+                    str(expected_delivery),
+                    "0",
+                    "1",
+                    "[]",
+                    "0",
+                    "0",
+                ))
+                conn.commit()
 
-            st.session_state.current_ticket_id = active_new_id
-            st.session_state.draft_ticket_id = generate_unique_ticket_id()
-            st.session_state.flash_notice = (
-                t["saved_rec_moved_msg"].format(tid=active_new_id)
-                if go_to_maint
-                else t["saved_rec_msg"].format(tid=active_new_id)
-            )
-            st.rerun()
+                st.session_state.current_ticket_id = active_new_id
+                st.session_state.draft_ticket_id = generate_unique_ticket_id()
+                st.session_state.flash_notice = (
+                    t["saved_rec_moved_msg"].format(tid=active_new_id)
+                    if go_to_maint
+                    else t["saved_rec_msg"].format(tid=active_new_id)
+                )
+                st.rerun()
 
     st.markdown("---")
     st.markdown(f"#### {t['reg_tickets']}")
     if df_all.empty:
         st.info(t["no_tickets"])
-        if st.button(t["load_demo"], key="rec_load_demo"):
+        if st.button(t["load_demo"], use_container_width=True, key="rec_load_demo"):
             load_demo_data()
             st.rerun()
     else:
@@ -1987,10 +2155,11 @@ with tab_rec:
                     "expected_delivery_v": "التسليم المتوقع",
                     "stage_disp": "القسم الحالي",
                 })
-                st.dataframe(
+                render_responsive_table(
                     disp_df[["رقم التذكرة", "اسم العميل", "نوع الجهاز", "مواصفات الجهاز", "التسليم المتوقع", "القسم الحالي"]],
-                    use_container_width=True,
-                    hide_index=True,
+                    is_rtl=True,
+                    badge_cols={"القسم الحالي"},
+                    id_cols={"رقم التذكرة"},
                 )
             else:
                 disp_df = disp_src.rename(columns={
@@ -2001,10 +2170,11 @@ with tab_rec:
                     "expected_delivery_v": "Est. Delivery",
                     "stage_disp": "Stage",
                 })
-                st.dataframe(
+                render_responsive_table(
                     disp_df[["Ticket ID", "Customer", "Device", "Device Specs", "Est. Delivery", "Stage"]],
-                    use_container_width=True,
-                    hide_index=True,
+                    is_rtl=False,
+                    badge_cols={"Stage"},
+                    id_cols={"Ticket ID"},
                 )
 
             rec_ids = track_df["ticket_id"].tolist()
@@ -2027,11 +2197,11 @@ with tab_rec:
 
             tc1, tc2 = st.columns(2)
             with tc1:
-                if st.button(t["show_track_card_btn"], type="primary", key="rec_show_card"):
+                if st.button(t["show_track_card_btn"], type="primary", use_container_width=True, key="rec_show_card"):
                     st.session_state.show_tracking_card = True
                     st.rerun()
             with tc2:
-                if st.session_state.show_tracking_card and st.button(t["hide_track_card_btn"], key="rec_hide_card"):
+                if st.session_state.show_tracking_card and st.button(t["hide_track_card_btn"], use_container_width=True, key="rec_hide_card"):
                     st.session_state.show_tracking_card = False
                     st.rerun()
 
@@ -2059,7 +2229,7 @@ with tab_rec:
                     st.markdown(f'<div class="audit-item">{html.escape(tr_history_item(h_item, cur_lang))}</div>', unsafe_allow_html=True)
 
 # ==========================================
-‎# 1. الصيانة / Maintenance
+# 1. الصيانة / Maintenance
 # ==========================================
 with tab_maint:
     st.subheader(t["maint_title"])
@@ -2069,7 +2239,7 @@ with tab_maint:
 
     if maint_df.empty:
         st.info(t["no_maint_tickets"])
-        if df_all.empty and st.button(t["load_demo"], key="maint_load_demo"):
+        if df_all.empty and st.button(t["load_demo"], use_container_width=True, key="maint_load_demo"):
             load_demo_data()
             st.rerun()
     else:
@@ -2179,7 +2349,7 @@ with tab_maint:
             )
             send_to_billing = st.checkbox(t["send_bill"], value=True, key=f"m_bill_{chosen_id}")
 
-            if st.button(t["save_diag_btn"], type="primary", key=f"m_save_{chosen_id}"):
+            if st.button(t["save_diag_btn"], type="primary", use_container_width=True, key=f"m_save_{chosen_id}"):
                 rep_final = repaired_input.strip() if repaired_input.strip() else t["repaired_empty_msg"]
                 if qa_selected:
                     qa_tag = f" [{t['qa_prefix']}: {len(qa_selected)}/{len(t['qa_opts'])}]"
@@ -2209,7 +2379,7 @@ with tab_maint:
                     tech_notes.strip(),
                     decision_val,
                     new_stage,
-                    tech_person.strip(),
+                    tech_person.strip() or t["default_tech"],
                     base_cost_str,
                     str(p_num),
                     str(l_num),
@@ -2227,7 +2397,7 @@ with tab_maint:
                 st.rerun()
 
 # ==========================================
-‎# 2. الحساب / Billing
+# 2. الحساب / Billing
 # ==========================================
 with tab_bill:
     st.subheader(t["bill_title"])
@@ -2237,7 +2407,7 @@ with tab_bill:
 
     if billing_pool.empty:
         st.info(t["no_bill_tickets"])
-        if df_all.empty and st.button(t["load_demo"], type="primary", key="bill_load_demo"):
+        if df_all.empty and st.button(t["load_demo"], type="primary", use_container_width=True, key="bill_load_demo"):
             load_demo_data()
             st.rerun()
     else:
@@ -2275,10 +2445,11 @@ with tab_bill:
                     "pay_disp": "حالة الدفع",
                     "payment_method_v": "طريقة الدفع",
                 })
-                st.dataframe(
+                render_responsive_table(
                     disp_bill[["رقم التذكرة", "اسم العميل", "ما عمله الفني", "الإجمالي", "حالة الدفع", "طريقة الدفع"]],
-                    use_container_width=True,
-                    hide_index=True,
+                    is_rtl=True,
+                    badge_cols={"حالة الدفع"},
+                    id_cols={"رقم التذكرة"},
                 )
             else:
                 disp_bill = b_tbl.rename(columns={
@@ -2289,10 +2460,11 @@ with tab_bill:
                     "pay_disp": "Payment",
                     "payment_method_v": "Method",
                 })
-                st.dataframe(
+                render_responsive_table(
                     disp_bill[["Ticket ID", "Customer", "Technician Work", "Total", "Payment", "Method"]],
-                    use_container_width=True,
-                    hide_index=True,
+                    is_rtl=False,
+                    badge_cols={"Payment"},
+                    id_cols={"Ticket ID"},
                 )
 
         bill_ids = billing_pool["ticket_id"].tolist()
@@ -2361,7 +2533,7 @@ with tab_bill:
             move_stage_lbl = st.selectbox(t["move_stage"], t["bill_stage_choices"], index=0, key=f"b_stg_{bill_id}_{cur_lang}")
             stage_to_db = "Billing" if move_stage_lbl == t["bill_stage_choices"][0] else "Maintenance"
 
-            if st.button(t["save_bill_btn"], type="primary", key=f"b_save_{bill_id}"):
+            if st.button(t["save_bill_btn"], type="primary", use_container_width=True, key=f"b_save_{bill_id}"):
                 pay_hist = append_history(
                     brow.get("status_history", "[]"),
                     t["depts"][2],
@@ -2391,11 +2563,11 @@ with tab_bill:
 
             b_act1, b_act2 = st.columns(2)
             with b_act1:
-                if st.button(t["print_btn"], key="bill_show_card"):
+                if st.button(t["print_btn"], use_container_width=True, key="bill_show_card"):
                     st.session_state.show_invoice_panel = True
                     st.rerun()
             with b_act2:
-                if st.session_state.show_invoice_panel and st.button(t["hide_print_btn"], key="bill_hide_card"):
+                if st.session_state.show_invoice_panel and st.button(t["hide_print_btn"], use_container_width=True, key="bill_hide_card"):
                     st.session_state.show_invoice_panel = False
                     st.rerun()
 
@@ -2428,7 +2600,7 @@ with tab_bill:
             )
 
 # ==========================================
-‎# 3. المدير / Manager
+# 3. المدير / Manager
 # ==========================================
 with tab_mgr:
     st.subheader(t["mgr_title"])
@@ -2436,7 +2608,7 @@ with tab_mgr:
     if not st.session_state.manager_unlocked:
         st.warning(t["mgr_warn"])
         entered_pin = st.text_input(t["pin_lbl"], type="password", placeholder=t["pin_ph"], key="mgr_pin_input")
-        if st.button(t["unlock_btn"], type="primary", key="mgr_unlock_btn"):
+        if st.button(t["unlock_btn"], type="primary", use_container_width=True, key="mgr_unlock_btn"):
             if entered_pin.strip() == MANAGER_PIN:
                 st.session_state.manager_unlocked = True
                 st.success(t["pin_ok"])
@@ -2444,7 +2616,7 @@ with tab_mgr:
             else:
                 st.error(t["pin_err"])
     else:
-        if st.button(t["lock_btn"], key="mgr_lock_btn"):
+        if st.button(t["lock_btn"], use_container_width=True, key="mgr_lock_btn"):
             st.session_state.manager_unlocked = False
             st.rerun()
 
@@ -2453,7 +2625,7 @@ with tab_mgr:
 
         if df_all.empty:
             st.info(t["no_tickets"])
-            if st.button(t["load_demo"], type="primary", key="mgr_empty_demo"):
+            if st.button(t["load_demo"], type="primary", use_container_width=True, key="mgr_empty_demo"):
                 load_demo_data()
                 st.rerun()
         else:
@@ -2478,7 +2650,8 @@ with tab_mgr:
             m5.metric(t["m_parts_total"], format_sar(total_parts_all, cur_lang))
             m6.metric(t["m_net_profit"], format_sar(net_profit_collected, cur_lang))
 
-            repeated_sn = df_all["device_sn"].value_counts()
+            valid_sns = df_all[df_all["device_sn"].fillna("").str.strip().nin(["", "-"])]["device_sn"]
+            repeated_sn = valid_sns.value_counts()
             repeated_sn = repeated_sn[repeated_sn > 1]
             if not repeated_sn.empty:
                 items_txt = ", ".join([f"{sn} ({cnt} {t['rep_times']})" for sn, cnt in repeated_sn.items()])
@@ -2486,27 +2659,23 @@ with tab_mgr:
 
             c_ch1, c_ch2 = st.columns(2)
             with c_ch1:
-                st.markdown(t["chart_stage"])
-                stage_counts = df_all["stage_disp"].value_counts().rename(t["chart_count_col"])
-                stage_counts.index.name = t["chart_stage_axis"]
-                st.bar_chart(stage_counts, color="#4f46e5")
+                stage_counts = df_all["stage_disp"].value_counts()
+                render_distribution_bars(stage_counts, t["chart_stage"], "#4f46e5", is_rtl=(cur_lang == "ar"))
             with c_ch2:
-                st.markdown(t["chart_tech"])
                 tech_series = df_all["technician_name"].apply(lambda x: tr_val(x, cur_lang))
-                tech_counts = tech_series.value_counts().rename(t["chart_count_col"])
-                tech_counts.index.name = t["chart_tech_axis"]
-                st.bar_chart(tech_counts, color="#7c3aed")
+                tech_counts = tech_series.value_counts()
+                render_distribution_bars(tech_counts, t["chart_tech"], "#7c3aed", is_rtl=(cur_lang == "ar"))
 
             st.markdown("---")
             st.markdown(t["mgr_all_inv_sec"])
             with st.container(border=True):
                 ac_b1, ac_b2, ac_b3 = st.columns(3)
                 with ac_b1:
-                    if st.button(t["mgr_all_inv_show"], type="primary", key="mgr_show_all_inv_btn"):
+                    if st.button(t["mgr_all_inv_show"], type="primary", use_container_width=True, key="mgr_show_all_inv_btn"):
                         st.session_state.show_mgr_all_invoice = True
                         st.rerun()
                 with ac_b2:
-                    if st.session_state.show_mgr_all_invoice and st.button(t["mgr_all_inv_hide"], key="mgr_hide_all_inv_btn"):
+                    if st.session_state.show_mgr_all_invoice and st.button(t["mgr_all_inv_hide"], use_container_width=True, key="mgr_hide_all_inv_btn"):
                         st.session_state.show_mgr_all_invoice = False
                         st.rerun()
                 with ac_b3:
@@ -2577,7 +2746,7 @@ with tab_mgr:
                     stage_idx_now = {"Reception": 0, "Maintenance": 1, "Billing": 2}.get(erow.get("stage_code", "Reception"), 0)
                     ed_stage_lbl = st.selectbox(t["mgr_stage_lbl"], t["stage_opts"], index=stage_idx_now, key=f"ed_stage_{ek}")
                     ed_stage_db = {
-‎                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
+                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
                         "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing"
                     }[ed_stage_lbl]
                 with ec4:
@@ -2592,7 +2761,18 @@ with tab_mgr:
                 ed_dec = st.text_input(t["mgr_decision_lbl"], value=tr_val(erow.get("decision") or "", cur_lang), key=f"ed_dec_{ek}")
                 ed_notes = st.text_area(t["mgr_notes_lbl"], value=tr_val(erow.get("tech_notes") or "", cur_lang) if erow.get("tech_notes") else "", key=f"ed_notes_{ek}")
 
-                if st.button(t["mgr_save_edit_btn"], type="primary", key=f"mgr_save_edit_submit_{ek}"):
+                new_cost_num = parse_sar_amount(ed_cost)
+                old_cost_num = parse_sar_amount(erow.get("cost_est"))
+                p_amt = parse_sar_amount(erow.get("parts_cost"))
+                l_amt = parse_sar_amount(erow.get("labor_cost"))
+                if abs(new_cost_num - old_cost_num) > 0.001:
+                    if new_cost_num >= p_amt:
+                        l_amt = round(new_cost_num - p_amt, 2)
+                    else:
+                        p_amt = round(new_cost_num, 2)
+                        l_amt = 0.0
+
+                if st.button(t["mgr_save_edit_btn"], type="primary", use_container_width=True, key=f"mgr_save_edit_submit_{ek}"):
                     mgr_hist = append_history(
                         erow.get("status_history", "[]"),
                         t["depts"][3],
@@ -2604,10 +2784,10 @@ with tab_mgr:
                             device_sn = ?, device_specs = ?, customer_issue = ?,
                             repaired_text = ?, decision = ?, stage = ?,
                             payment_status = ?, technician_name = ?, cost_est = ?,
-                            tech_notes = ?, status_history = ?
+                            parts_cost = ?, labor_cost = ?, tech_notes = ?, status_history = ?
                         WHERE ticket_id = ?
                     """, (
-                        ed_cust.strip(),
+                        ed_cust.strip() or erow.get("customer_name", "-"),
                         ed_staff.strip(),
                         normalize_digits(ed_phone.strip()),
                         normalize_digits(ed_sn.strip()),
@@ -2618,7 +2798,9 @@ with tab_mgr:
                         ed_stage_db,
                         ed_pay_db,
                         ed_tech.strip(),
-                        format_currency_str(ed_cost.strip(), cur_lang),
+                        format_sar(new_cost_num, cur_lang),
+                        str(p_amt),
+                        str(l_amt),
                         ed_notes.strip(),
                         mgr_hist,
                         edit_tid,
@@ -2642,17 +2824,15 @@ with tab_mgr:
 
                 mc1, mc2 = st.columns(2)
                 with mc1:
-                    if st.button(t["mgr_show_card_btn"], key=f"mgr_show_single_card_btn_{ek}"):
+                    if st.button(t["mgr_show_card_btn"], use_container_width=True, key=f"mgr_show_single_card_btn_{ek}"):
                         st.session_state.show_mgr_card = True
                         st.rerun()
                 with mc2:
-                    if st.session_state.show_mgr_card and st.button(t["mgr_hide_card_btn"], key=f"mgr_hide_single_card_btn_{ek}"):
+                    if st.session_state.show_mgr_card and st.button(t["mgr_hide_card_btn"], use_container_width=True, key=f"mgr_hide_single_card_btn_{ek}"):
                         st.session_state.show_mgr_card = False
                         st.rerun()
 
                 if st.session_state.show_mgr_card:
-                    p_amt = parse_sar_amount(erow.get("parts_cost"))
-                    l_amt = parse_sar_amount(erow.get("labor_cost"))
                     d_amt = parse_sar_amount(erow.get("discount_val"))
                     _, _, _, _, v_amt, _ = compute_billing_totals(
                         str(p_amt),
@@ -2667,7 +2847,7 @@ with tab_mgr:
                         mode="billing" if is_bill_preview else "tracking",
                         pay_label=ed_pay_lbl,
                         method_label=tr_val(str(erow.get("payment_method") or "-"), cur_lang),
-                        final_amount=format_currency_str(ed_cost.strip(), cur_lang),
+                        final_amount=format_sar(new_cost_num, cur_lang),
                         is_paid=(ed_pay_db == "Paid"),
                         parts_str=format_sar(p_amt, cur_lang) if (p_amt or l_amt) else "",
                         labor_str=format_sar(l_amt, cur_lang) if (p_amt or l_amt) else "",
@@ -2693,16 +2873,16 @@ with tab_mgr:
                 add_brand = st.selectbox(t["brand"], lang_brands_map[add_dtype], key=f"add_brand_{cur_lang}")
                 add_specs = st.text_input(
                     t["mgr_specs_lbl"],
-‎                    "128 جيجابايت | نظام أندرويد | 2 سنوات" if cur_lang == "ar" else "128 GB | Android | 2 yrs",
+                    "128 جيجابايت | نظام أندرويد | 2 سنوات" if cur_lang == "ar" else "128 GB | Android | 2 yrs",
                     key=f"add_specs_{cur_lang}",
                 )
                 add_issue = st.text_input(t["init_note"], t["mgr_new_issue_def"], key=f"add_issue_{cur_lang}")
                 add_dec = st.text_input(t["mgr_decision_lbl"], t["mgr_new_dec_def"], key=f"add_dec_{cur_lang}")
 
-                if st.button(t["mgr_create_btn"], key="mgr_create_submit"):
+                if st.button(t["mgr_create_btn"], use_container_width=True, key="mgr_create_submit"):
                     new_mgr_tid = generate_unique_ticket_id()
                     add_stage_db = {
-‎                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
+                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
                         "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing"
                     }[add_stage_lbl]
                     new_hist = append_history("[]", t["depts"][3], t["mgr_new_hist_fmt"].format(stage=add_stage_lbl))
@@ -2717,10 +2897,10 @@ with tab_mgr:
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         new_mgr_tid,
-                        add_cust.strip(),
-                        add_staff.strip(),
-                        normalize_digits(add_phone.strip()),
-                        normalize_digits(add_sn.strip()),
+                        add_cust.strip() or t["mgr_new_cust_def"],
+                        add_staff.strip() or t["default_staff"],
+                        normalize_digits(add_phone.strip()) or "-",
+                        normalize_digits(add_sn.strip()) or f"SN-{random.randint(100000, 999999)}",
                         add_dtype,
                         add_brand,
                         add_specs.strip(),
@@ -2752,8 +2932,8 @@ with tab_mgr:
             st.markdown("---")
             search_q = st.text_input(t["search_lbl"], key="mgr_search_q")
             f1, f2 = st.columns(2)
-            mgr_stage = f1.selectbox(t["filt_dept"], [t["all_opt"]] + sorted(df_all["stage_disp"].unique().tolist()), key=f"mgr_filt_stg_{cur_lang}")
-            mgr_pay = f2.selectbox(t["filt_pay"], [t["all_opt"]] + sorted(df_all["pay_disp"].unique().tolist()), key=f"mgr_filt_pay_{cur_lang}")
+            mgr_stage = f1.selectbox(t["filt_dept"], [t["all_opt"]] + t["stage_opts"], key=f"mgr_filt_stg_{cur_lang}")
+            mgr_pay = f2.selectbox(t["filt_pay"], [t["all_opt"]] + t["pay_opts"], key=f"mgr_filt_pay_{cur_lang}")
 
             mgr_df = df_all.copy()
             if search_q:
@@ -2797,10 +2977,11 @@ with tab_mgr:
                     "cost_est_v": "الإجمالي",
                     "expected_delivery_v": "التسليم المتوقع",
                 })
-                st.dataframe(
+                render_responsive_table(
                     mgr_tbl[["رقم التذكرة", "العميل", "الجوال", "الجهاز", "الماركة", "الرقم التسلسلي", "القسم", "الدفع", "الفني", "الإجمالي", "التسليم المتوقع"]],
-                    use_container_width=True,
-                    hide_index=True,
+                    is_rtl=True,
+                    badge_cols={"القسم", "الدفع"},
+                    id_cols={"رقم التذكرة"},
                 )
             else:
                 mgr_tbl = mgr_disp.rename(columns={
@@ -2816,10 +2997,11 @@ with tab_mgr:
                     "cost_est_v": "Total",
                     "expected_delivery_v": "Est. Delivery",
                 })
-                st.dataframe(
+                render_responsive_table(
                     mgr_tbl[["Ticket ID", "Customer", "Mobile", "Device", "Brand", "S/N", "Stage", "Payment", "Technician", "Total", "Est. Delivery"]],
-                    use_container_width=True,
-                    hide_index=True,
+                    is_rtl=False,
+                    badge_cols={"Stage", "Payment"},
+                    id_cols={"Ticket ID"},
                 )
 
             def fmt_del_opt(tid):
@@ -2833,23 +3015,31 @@ with tab_mgr:
                 key="mgr_del_sel",
             )
 
-            if st.button(t["del_btn"], key="mgr_del_btn"):
+            if st.button(t["del_btn"], use_container_width=True, key="mgr_del_btn"):
                 cursor.execute("DELETE FROM tickets WHERE ticket_id = ?", (del_id,))
                 conn.commit()
+                if st.session_state.current_ticket_id == del_id:
+                    st.session_state.current_ticket_id = None
+                if st.session_state.mgr_last_picked_tid == del_id:
+                    st.session_state.mgr_last_picked_tid = None
                 st.session_state.flash_notice = t["del_msg"].format(tid=del_id)
                 st.rerun()
 
-            if st.button(t["add_demo"], key="mgr_add_demo_btn"):
+            if st.button(t["add_demo"], use_container_width=True, key="mgr_add_demo_btn"):
                 load_demo_data()
                 st.rerun()
 
-            if st.button(t["clear_all"], key="mgr_clear_all_btn"):
+            if st.button(t["clear_all"], use_container_width=True, key="mgr_clear_all_btn"):
                 cursor.execute("DELETE FROM tickets")
                 conn.commit()
+                st.session_state.current_ticket_id = None
+                st.session_state.mgr_last_picked_tid = None
+                st.session_state.show_mgr_card = False
+                st.session_state.show_mgr_all_invoice = False
                 st.rerun()
 
 # ==========================================
-‎# 4. نبذة عن الموقع / About
+# 4. نبذة عن الموقع / About
 # ==========================================
 with tab_about:
     st.subheader(t["about_title"])
