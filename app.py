@@ -14,7 +14,7 @@ if "lang" not in st.session_state:
 
 st.set_page_config(
     page_title=(
-‎        "نظام إدارة مركز الصيانة والدعم الفني"
+        "نظام إدارة مركز الصيانة والدعم الفني"
         if st.session_state.lang == "ar"
         else "IT Helpdesk & Maintenance System"
     ),
@@ -27,11 +27,11 @@ MANAGER_PIN = "MGR-2026"
 
 TECH_OPTIONS_BY_LANG = {
     "ar": [
-‎        "فهد المطيري",
-‎        "خالد الشمري",
-‎        "عبدالله الحربي",
-‎        "مشاري العتيبي",
-‎        "فني آخر (اكتب الاسم)",
+        "فهد المطيري",
+        "خالد الشمري",
+        "عبدالله الحربي",
+        "مشاري العتيبي",
+        "فني آخر (اكتب الاسم)",
     ],
     "en": [
         "Fahad Al-Mutairi",
@@ -43,92 +43,92 @@ TECH_OPTIONS_BY_LANG = {
 }
 
 AR_TO_EN_EXACT = {
-‎    "جوال ذكي": "Smartphone",
-‎    "جوال (Smartphone)": "Smartphone",
-‎    "آيباد / جهاز لوحي": "iPad / Tablet",
-‎    "آيباد / جهاز لوحي (iPad / Tablet)": "iPad / Tablet",
-‎    "لابتوب": "Laptop",
-‎    "لابتوب (Laptop)": "Laptop",
-‎    "كمبيوتر مكتبي": "Desktop PC",
-‎    "كمبيوتر مكتبي (Desktop PC)": "Desktop PC",
-‎    "تجميع خاص": "Custom PC",
-‎    "تجميع خاص (Custom PC)": "Custom PC",
-‎    "أخرى": "Other",
-‎    "قرص صلب تقليدي": "HDD",
+    "جوال ذكي": "Smartphone",
+    "جوال (Smartphone)": "Smartphone",
+    "آيباد / جهاز لوحي": "iPad / Tablet",
+    "آيباد / جهاز لوحي (iPad / Tablet)": "iPad / Tablet",
+    "لابتوب": "Laptop",
+    "لابتوب (Laptop)": "Laptop",
+    "كمبيوتر مكتبي": "Desktop PC",
+    "كمبيوتر مكتبي (Desktop PC)": "Desktop PC",
+    "تجميع خاص": "Custom PC",
+    "تجميع خاص (Custom PC)": "Custom PC",
+    "أخرى": "Other",
+    "قرص صلب تقليدي": "HDD",
     "HDD تقليدي": "HDD",
-‎    "قرص تخزين سريع": "SATA SSD",
-‎    "قرص تخزين فائق السرعة": "NVMe M.2 SSD",
-‎    "نظام آيفون": "iOS / iPadOS",
-‎    "نظام أندرويد": "Android",
-‎    "نظام هواوي": "HarmonyOS",
-‎    "نظام ويندوز": "Windows",
-‎    "نقدي": "Cash",
-‎    "نقدي (Cash)": "Cash",
-‎    "مدى": "Mada",
-‎    "مدى (Mada)": "Mada",
-‎    "بطاقة ائتمان / أبل باي": "Credit Card / Apple Pay",
-‎    "بطاقة ائتمان / Apple Pay": "Credit Card / Apple Pay",
-‎    "تحويل بنكي": "Bank Transfer",
-‎    "لم يُحدد بعد": "Not specified yet",
-‎    "لم يُسجل عمل الفني بعد": "No technician work logged yet",
-‎    "لم يُسجل بعد": "Not logged yet",
-‎    "قيد الانتظار": "Pending",
-‎    "إصلاح عطل / استبدال قطعة": "Part Replacement / Repair",
-‎    "صيانة برمجية ونظام": "OS & Software Fix",
-‎    "صيانة وقائية وتنظيف": "Preventive Maintenance & Cleaning",
-‎    "توصية باستبدال الجهاز": "Device Replacement Recommended",
-‎    "فهد المطيري": "Fahad Al-Mutairi",
-‎    "خالد الشمري": "Khaled Al-Shammari",
-‎    "عبدالله الحربي": "Abdullah Al-Harbi",
-‎    "مشاري العتيبي": "Mishari Al-Otaibi",
-‎    "سالم الدوسري": "Salem Al-Dosari",
-‎    "ريما القحطاني": "Reema Al-Qahtani",
-‎    "عمر الزهراني": "Omar Al-Zahrani",
-‎    "لينا الشهري": "Lina Al-Shehri",
-‎    "عميل جديد": "New Customer",
-‎    "فحص الشحن والبطارية": "Charging & Battery Test",
-‎    "اختبار الشاشة واللمس": "Display & Touch Test",
-‎    "اختبار الكاميرا والصوت": "Camera & Audio Test",
-‎    "اختبار الشبكة والواي فاي": "Cellular & Wi-Fi Test",
-‎    "تنظيف الجهاز وإزالة البصمات": "Device Cleaning & Sanitization",
-‎    "كسر في الشاشة / اللمس": "Cracked Screen / Touch Issue",
-‎    "ضعف أو تلف البطارية": "Weak / Faulty Battery",
-‎    "عطل في منفذ الشحن": "Charging Port Issue",
-‎    "بطء النظام / فورمات وبرمجة": "OS Slow / Software Format",
-‎    "ارتفاع الحرارة وتنظيف داخلي": "Overheating & Internal Cleaning",
-‎    "الجهاز لا يعمل نهائياً": "Device Not Powering On",
-‎    "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني.": (
+    "قرص تخزين سريع": "SATA SSD",
+    "قرص تخزين فائق السرعة": "NVMe M.2 SSD",
+    "نظام آيفون": "iOS / iPadOS",
+    "نظام أندرويد": "Android",
+    "نظام هواوي": "HarmonyOS",
+    "نظام ويندوز": "Windows",
+    "نقدي": "Cash",
+    "نقدي (Cash)": "Cash",
+    "مدى": "Mada",
+    "مدى (Mada)": "Mada",
+    "بطاقة ائتمان / أبل باي": "Credit Card / Apple Pay",
+    "بطاقة ائتمان / Apple Pay": "Credit Card / Apple Pay",
+    "تحويل بنكي": "Bank Transfer",
+    "لم يُحدد بعد": "Not specified yet",
+    "لم يُسجل عمل الفني بعد": "No technician work logged yet",
+    "لم يُسجل بعد": "Not logged yet",
+    "قيد الانتظار": "Pending",
+    "إصلاح عطل / استبدال قطعة": "Part Replacement / Repair",
+    "صيانة برمجية ونظام": "OS & Software Fix",
+    "صيانة وقائية وتنظيف": "Preventive Maintenance & Cleaning",
+    "توصية باستبدال الجهاز": "Device Replacement Recommended",
+    "فهد المطيري": "Fahad Al-Mutairi",
+    "خالد الشمري": "Khaled Al-Shammari",
+    "عبدالله الحربي": "Abdullah Al-Harbi",
+    "مشاري العتيبي": "Mishari Al-Otaibi",
+    "سالم الدوسري": "Salem Al-Dosari",
+    "ريما القحطاني": "Reema Al-Qahtani",
+    "عمر الزهراني": "Omar Al-Zahrani",
+    "لينا الشهري": "Lina Al-Shehri",
+    "عميل جديد": "New Customer",
+    "فحص الشحن والبطارية": "Charging & Battery Test",
+    "اختبار الشاشة واللمس": "Display & Touch Test",
+    "اختبار الكاميرا والصوت": "Camera & Audio Test",
+    "اختبار الشبكة والواي فاي": "Cellular & Wi-Fi Test",
+    "تنظيف الجهاز وإزالة البصمات": "Device Cleaning & Sanitization",
+    "كسر في الشاشة / اللمس": "Cracked Screen / Touch Issue",
+    "ضعف أو تلف البطارية": "Weak / Faulty Battery",
+    "عطل في منفذ الشحن": "Charging Port Issue",
+    "بطء النظام / فورمات وبرمجة": "OS Slow / Software Format",
+    "ارتفاع الحرارة وتنظيف داخلي": "Overheating & Internal Cleaning",
+    "الجهاز لا يعمل نهائياً": "Device Not Powering On",
+    "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني.": (
         "Registered at reception pending technical inspection."
     ),
-‎    "وصف المشكلة من العميل": "Reported device issue",
-‎    "تم الإنشاء من لوحة المدير.": "Created from Manager dashboard.",
-‎    "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.": (
+    "وصف المشكلة من العميل": "Reported device issue",
+    "تم الإنشاء من لوحة المدير.": "Created from Manager dashboard.",
+    "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.": (
         "Battery drains within two hours and shuts down unexpectedly at 25%."
     ),
-‎    "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.": (
+    "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.": (
         "Replaced degraded battery with an OEM unit and calibrated charging cycle."
     ),
-‎    "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.": (
+    "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.": (
         "Tested after repair; charging efficiency verified at 100%."
     ),
-‎    "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.": (
+    "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.": (
         "Wi-Fi disconnects frequently and applications launch slowly."
     ),
-‎    "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.": (
+    "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.": (
         "Inspecting wireless adapter and updating system drivers."
     ),
-‎    "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.": (
+    "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.": (
         "Clicking noise from inside chassis and fails to boot into OS."
     ),
-‎    "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD.": (
+    "تم فحص القرص الميكانيكي (Bad Sectors) ويوصى بالترقية إلى SSD.": (
         "Mechanical hard drive has bad sectors; SSD upgrade recommended."
     ),
-‎    "الاستقبال": "Reception",
-‎    "الصيانة": "Maintenance",
-‎    "الحساب": "Billing",
-‎    "المدير": "Manager",
-‎    "غير مدفوع": "Unpaid",
-‎    "مدفوع": "Paid",
+    "الاستقبال": "Reception",
+    "الصيانة": "Maintenance",
+    "الحساب": "Billing",
+    "المدير": "Manager",
+    "غير مدفوع": "Unpaid",
+    "مدفوع": "Paid",
 }
 
 EN_TO_AR_EXACT = {
@@ -178,30 +178,30 @@ EN_TO_AR_EXACT = {
     "Overheating & Internal Cleaning": "ارتفاع الحرارة وتنظيف داخلي",
     "Device Not Powering On": "الجهاز لا يعمل نهائياً",
     "Registered at reception pending technical inspection.": (
-‎        "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني."
+        "تم تسجيل الجهاز في الاستقبال بانتظار الفحص الفني."
     ),
     "Reported device issue": "وصف المشكلة من العميل",
     "Created from Manager dashboard.": "تم الإنشاء من لوحة المدير.",
     "Battery drains within two hours and shuts down unexpectedly at 25%.": (
-‎        "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%."
+        "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%."
     ),
     "Replaced degraded battery with an OEM unit and calibrated charging cycle.": (
-‎        "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل."
+        "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل."
     ),
     "Tested after repair; charging efficiency verified at 100%.": (
-‎        "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%."
+        "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%."
     ),
     "Wi-Fi disconnects frequently and applications launch slowly.": (
-‎        "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج."
+        "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج."
     ),
     "Inspecting wireless adapter and updating system drivers.": (
-‎        "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام."
+        "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام."
     ),
     "Clicking noise from inside chassis and fails to boot into OS.": (
-‎        "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام."
+        "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام."
     ),
     "Mechanical hard drive has bad sectors; SSD upgrade recommended.": (
-‎        "تم فحص القرص الميكانيكي ويوصى بالترقية إلى قرص تخزين سريع."
+        "تم فحص القرص الميكانيكي ويوصى بالترقية إلى قرص تخزين سريع."
     ),
     "Reception": "الاستقبال",
     "Maintenance": "الصيانة",
@@ -212,53 +212,53 @@ EN_TO_AR_EXACT = {
 }
 
 PHRASE_PAIRS_AR_EN = [
-‎    ("تم استبدال", "Replaced"),
-‎    ("تم تغيير", "Replaced"),
-‎    ("تم إصلاح", "Repaired"),
-‎    ("تم تنظيف", "Cleaned"),
-‎    ("تم تحديث", "Updated"),
-‎    ("تم فحص", "Tested"),
-‎    ("تم اختبار", "Tested"),
-‎    ("تغيير المعجون الحراري", "replaced thermal paste"),
-‎    ("المعجون الحراري", "thermal paste"),
-‎    ("منفذ الشحن", "charging port"),
-‎    ("قاعدة الشحن", "charging port"),
-‎    ("اللوحة الأم", "motherboard"),
-‎    ("لوحة المفاتيح", "keyboard"),
-‎    ("الشاشة واللمس", "screen and touch"),
-‎    ("الشاشة", "screen"),
-‎    ("شاشة", "screen"),
-‎    ("البطارية", "battery"),
-‎    ("بطارية", "battery"),
-‎    ("المروحة", "cooling fan"),
-‎    ("مروحة", "cooling fan"),
-‎    ("السماعة", "speaker"),
-‎    ("الكاميرا", "camera"),
-‎    ("الواي فاي", "Wi-Fi"),
-‎    ("الشبكة", "network"),
-‎    ("النظام", "system"),
-‎    ("فورمات", "OS format"),
-‎    ("برمجة", "software setup"),
-‎    ("كسر في", "cracked"),
-‎    ("عطل في", "fault in"),
-‎    ("مشكلة في", "issue with"),
-‎    ("لا يعمل", "not working"),
-‎    ("لا يشحن", "not charging"),
-‎    ("ارتفاع الحرارة", "overheating"),
-‎    ("الجهاز", "device"),
-‎    ("أحمد", "Ahmed"),
-‎    ("محمد", "Mohammed"),
-‎    ("سارة", "Sara"),
-‎    ("نورة", "Noura"),
-‎    ("علي", "Ali"),
-‎    ("ياسر", "Yasser"),
-‎    ("خالد", "Khaled"),
-‎    ("فهد", "Fahad"),
-‎    ("عبدالله", "Abdullah"),
-‎    ("ريما", "Reema"),
-‎    ("عمر", "Omar"),
-‎    ("لينا", "Lina"),
-‎    ("سالم", "Salem"),
+    ("تم استبدال", "Replaced"),
+    ("تم تغيير", "Replaced"),
+    ("تم إصلاح", "Repaired"),
+    ("تم تنظيف", "Cleaned"),
+    ("تم تحديث", "Updated"),
+    ("تم فحص", "Tested"),
+    ("تم اختبار", "Tested"),
+    ("تغيير المعجون الحراري", "replaced thermal paste"),
+    ("المعجون الحراري", "thermal paste"),
+    ("منفذ الشحن", "charging port"),
+    ("قاعدة الشحن", "charging port"),
+    ("اللوحة الأم", "motherboard"),
+    ("لوحة المفاتيح", "keyboard"),
+    ("الشاشة واللمس", "screen and touch"),
+    ("الشاشة", "screen"),
+    ("شاشة", "screen"),
+    ("البطارية", "battery"),
+    ("بطارية", "battery"),
+    ("المروحة", "cooling fan"),
+    ("مروحة", "cooling fan"),
+    ("السماعة", "speaker"),
+    ("الكاميرا", "camera"),
+    ("الواي فاي", "Wi-Fi"),
+    ("الشبكة", "network"),
+    ("النظام", "system"),
+    ("فورمات", "OS format"),
+    ("برمجة", "software setup"),
+    ("كسر في", "cracked"),
+    ("عطل في", "fault in"),
+    ("مشكلة في", "issue with"),
+    ("لا يعمل", "not working"),
+    ("لا يشحن", "not charging"),
+    ("ارتفاع الحرارة", "overheating"),
+    ("الجهاز", "device"),
+    ("أحمد", "Ahmed"),
+    ("محمد", "Mohammed"),
+    ("سارة", "Sara"),
+    ("نورة", "Noura"),
+    ("علي", "Ali"),
+    ("ياسر", "Yasser"),
+    ("خالد", "Khaled"),
+    ("فهد", "Fahad"),
+    ("عبدالله", "Abdullah"),
+    ("ريما", "Reema"),
+    ("عمر", "Omar"),
+    ("لينا", "Lina"),
+    ("سالم", "Salem"),
 ]
 
 SORTED_AR_EXACT = sorted(AR_TO_EN_EXACT.items(), key=lambda x: len(x[0]), reverse=True)
@@ -397,24 +397,24 @@ def tr_history_item(item, lang):
 
     if lang == "en":
         body = body.replace(
-‎            "تم تسجيل الجهاز وإصدار إيصال متابعة.",
+            "تم تسجيل الجهاز وإصدار إيصال متابعة.",
             "Device checked in and tracking receipt issued.",
         )
         body = body.replace(
-‎            "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة.",
+            "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة.",
             "Battery replaced, repair documented, and QA checklist passed.",
         )
         body = body.replace(
-‎            "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية.",
+            "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية.",
             "Payment confirmed via Mada and final tax invoice issued.",
         )
         body = body.replace("الجهاز قيد الفحص الفني.", "Device under technical diagnosis.")
         body = body.replace(
-‎            "تم تحويل التذكرة إلى قسم الصيانة للفحص.",
+            "تم تحويل التذكرة إلى قسم الصيانة للفحص.",
             "Ticket routed to Maintenance for inspection.",
         )
         body = body.replace(
-‎            "تم فتح التذكرة وإصدار إيصال متابعة ->",
+            "تم فتح التذكرة وإصدار إيصال متابعة ->",
             "Ticket opened & tracking receipt issued ->",
         )
         body = body.replace("(الفني:", "(Technician:")
@@ -429,24 +429,24 @@ def tr_history_item(item, lang):
     else:
         body = body.replace(
             "Device checked in and tracking receipt issued.",
-‎            "تم تسجيل الجهاز وإصدار إيصال متابعة.",
+            "تم تسجيل الجهاز وإصدار إيصال متابعة.",
         )
         body = body.replace(
             "Battery replaced, repair documented, and QA checklist passed.",
-‎            "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة.",
+            "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة.",
         )
         body = body.replace(
             "Payment confirmed via Mada and final tax invoice issued.",
-‎            "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية.",
+            "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية.",
         )
         body = body.replace("Device under technical diagnosis.", "الجهاز قيد الفحص الفني.")
         body = body.replace(
             "Ticket routed to Maintenance for inspection.",
-‎            "تم تحويل التذكرة إلى قسم الصيانة للفحص.",
+            "تم تحويل التذكرة إلى قسم الصيانة للفحص.",
         )
         body = body.replace(
             "Ticket opened & tracking receipt issued ->",
-‎            "تم فتح التذكرة وإصدار إيصال متابعة ->",
+            "تم فتح التذكرة وإصدار إيصال متابعة ->",
         )
         body = body.replace("(Technician:", "(الفني:")
         body = body.replace("Technician (", "الفني (")
@@ -1103,19 +1103,19 @@ def render_all_customers_single_invoice(df_src, is_rtl):
 
 DEVICE_BRANDS = {
     "ar": {
-‎        "جوال ذكي": [
+        "جوال ذكي": [
             "Apple", "Samsung", "Huawei", "Xiaomi", "Honor",
             "Oppo", "Realme", "Google Pixel", "OnePlus", "Vivo", "Nokia", "أخرى",
         ],
-‎        "آيباد / جهاز لوحي": [
+        "آيباد / جهاز لوحي": [
             "Apple", "Samsung", "Huawei",
             "Lenovo", "Xiaomi", "Microsoft", "أخرى",
         ],
-‎        "لابتوب": [
+        "لابتوب": [
             "Apple", "Dell", "HP", "Lenovo", "Asus",
             "Acer", "MSI", "Microsoft", "Huawei", "Toshiba", "أخرى",
         ],
-‎        "كمبيوتر مكتبي": [
+        "كمبيوتر مكتبي": [
             "Dell", "HP", "Lenovo", "Apple",
             "Asus", "Acer", "MSI", "Gigabyte", "تجميع خاص", "أخرى",
         ],
@@ -1207,21 +1207,21 @@ def load_demo_data():
         sample_tickets = [
             (
                 "TK-40101", "ريما القحطاني", "سالم الدوسري", "0501122334", "SN-IP-77412",
-‎                "جوال ذكي", "Apple",
-‎                "256 جيجابايت | نظام آيفون | 2 سنوات",
-‎                "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.",
-‎                "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.",
-‎                "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.",
-‎                "", "إصلاح عطل / استبدال قطعة", "Billing", "Paid", "مدى",
+                "جوال ذكي", "Apple",
+                "256 جيجابايت | نظام آيفون | 2 سنوات",
+                "البطارية تفرغ بسرعة خلال ساعتين وتنطفئ فجأة عند 25%.",
+                "تم استبدال البطارية التالفة ببطارية أصلية وفحص دورة الشحن بالكامل.",
+                "تم اختبار الجهاز بعد الإصلاح وثبتت كفاءة الشحن بنسبة 100%.",
+                "", "إصلاح عطل / استبدال قطعة", "Billing", "Paid", "مدى",
                 str(today_date - timedelta(days=2)), "فهد المطيري", "287.50 ر.س",
                 append_history(
                     append_history(
                         append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
-‎                        "الصيانة",
-‎                        "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة.",
+                        "الصيانة",
+                        "تم استبدال البطارية وتوثيق العمل الفني واجتياز فحص الجودة.",
                     ),
-‎                    "الحساب",
-‎                    "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية.",
+                    "الحساب",
+                    "تم تأكيد الدفع عبر مدى وإصدار الفاتورة الضريبية النهائية.",
                 ),
                 str(today_date - timedelta(days=1)), "0", "1",
                 json.dumps(["فحص الشحن والبطارية", "اختبار الكاميرا والصوت", "اختبار الشبكة والواي فاي"], ensure_ascii=False),
@@ -1229,34 +1229,34 @@ def load_demo_data():
             ),
             (
                 "TK-40102", "عمر الزهراني", "سالم الدوسري", "0559988776", "SN-HP-61904",
-‎                "لابتوب", "HP",
-‎                "8 جيجابايت | قرص تخزين سريع | 2 سنوات",
-‎                "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.",
-‎                "لم يُسجل بعد",
-‎                "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.",
-‎                "", "صيانة برمجية ونظام", "Maintenance", "Unpaid", "لم يُحدد بعد",
+                "لابتوب", "HP",
+                "8 جيجابايت | قرص تخزين سريع | 2 سنوات",
+                "الجهاز يفصل الواي فاي باستمرار ويوجد بطء في فتح البرامج.",
+                "لم يُسجل بعد",
+                "جاري فحص كرت الشبكة اللاسلكي وتحديث تعريفات النظام.",
+                "", "صيانة برمجية ونظام", "Maintenance", "Unpaid", "لم يُحدد بعد",
                 str(today_date - timedelta(days=1)), "خالد الشمري", "90 ر.س",
                 append_history(
                     append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
-‎                    "الصيانة",
-‎                    "الجهاز قيد الفحص الفني.",
+                    "الصيانة",
+                    "الجهاز قيد الفحص الفني.",
                 ),
                 str(today_date + timedelta(days=1)), "0", "1", "[]",
                 "0", "90",
             ),
             (
                 "TK-40103", "لينا الشهري", "سالم الدوسري", "0544433221", "SN-LN-48290",
-‎                "كمبيوتر مكتبي", "Lenovo",
-‎                "8 جيجابايت | قرص صلب تقليدي | 8 سنوات",
-‎                "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.",
-‎                "لم يُسجل بعد",
-‎                "تم فحص القرص الميكانيكي ويوصى بالترقية إلى قرص تخزين سريع.",
-‎                "", "توصية باستبدال الجهاز", "Maintenance", "Unpaid", "لم يُحدد بعد",
+                "كمبيوتر مكتبي", "Lenovo",
+                "8 جيجابايت | قرص صلب تقليدي | 8 سنوات",
+                "يصدر صوت طقطقة من الداخل ولا يقلع إلى النظام.",
+                "لم يُسجل بعد",
+                "تم فحص القرص الميكانيكي ويوصى بالترقية إلى قرص تخزين سريع.",
+                "", "توصية باستبدال الجهاز", "Maintenance", "Unpaid", "لم يُحدد بعد",
                 str(today_date - timedelta(days=3)), "عبدالله الحربي", "350 ر.س",
                 append_history(
                     append_history("[]", "الاستقبال", "تم تسجيل الجهاز وإصدار إيصال متابعة."),
-‎                    "الصيانة",
-‎                    "تم تحويل التذكرة إلى قسم الصيانة للفحص.",
+                    "الصيانة",
+                    "تم تحويل التذكرة إلى قسم الصيانة للفحص.",
                 ),
                 str(today_date - timedelta(days=1)), "0", "1", "[]",
                 "250", "100",
@@ -1320,8 +1320,8 @@ TEXTS = {
         "sn": "الرقم التسلسلي",
         "missing_cust_err": "⚠️ يرجى إدخال اسم العميل قبل حفظ التذكرة.",
         "returning_cust_alert": (
-‎            "⭐ **عميل متكرر مسجل مسبقاً!** تم العثور على **{cnt}** "
-‎            "زيارة/تذكرة سابقة (تطابق عبر: **{reasons}**)."
+            "⭐ **عميل متكرر مسجل مسبقاً!** تم العثور على **{cnt}** "
+            "زيارة/تذكرة سابقة (تطابق عبر: **{reasons}**)."
         ),
         "returning_hist_title": "📜 عرض سجل الزيارات السابقة للعميل ({cnt})",
         "dev_type": "نوع الجهاز",
@@ -1340,12 +1340,12 @@ TEXTS = {
         "exp_delivery_lbl": "موعد التسليم المتوقع",
         "quick_issues_lbl": "اختيار سريع للأعطال الشائعة (يُضاف للوصف تلقائياً):",
         "quick_issues_opts": [
-‎            "كسر في الشاشة / اللمس",
-‎            "ضعف أو تلف البطارية",
-‎            "عطل في منفذ الشحن",
-‎            "بطء النظام / فورمات وبرمجة",
-‎            "ارتفاع الحرارة وتنظيف داخلي",
-‎            "الجهاز لا يعمل نهائياً",
+            "كسر في الشاشة / اللمس",
+            "ضعف أو تلف البطارية",
+            "عطل في منفذ الشحن",
+            "بطء النظام / فورمات وبرمجة",
+            "ارتفاع الحرارة وتنظيف داخلي",
+            "الجهاز لا يعمل نهائياً",
         ],
         "init_note": "وصف المشكلة من العميل عند الاستقبال:",
         "init_note_ph": "اكتب تفاصيل العطل أو أي ملاحظات ظاهرية على هيكل الجهاز...",
@@ -1357,8 +1357,8 @@ TEXTS = {
         "rec_hist_fmt": "تم فتح التذكرة وإصدار إيصال متابعة -> {stage} (الفني: {tech})",
         "saved_rec_msg": "✅ تم حفظ التذكرة برقم `{tid}` وإصدار إيصال المتابعة.",
         "saved_rec_moved_msg": (
-‎            "✅ تم حفظ التذكرة `{tid}` ونقلها إلى **الصيانة** "
-‎            "— اختر **«🔧 الصيانة»** من شريط الأقسام بالأعلى للمتابعة."
+            "✅ تم حفظ التذكرة `{tid}` ونقلها إلى **الصيانة** "
+            "— اختر **«🔧 الصيانة»** من شريط الأقسام بالأعلى للمتابعة."
         ),
         "show_track_card_btn": "🧾 عرض إيصال المتابعة",
         "hide_track_card_btn": "✖️ إخفاء إيصال المتابعة",
@@ -1372,17 +1372,17 @@ TEXTS = {
         "wa_bill_title": "📲 رسالة واتساب جاهزة للعميل (الجاهزية والفاتورة)",
         "wa_open_btn": "💬 إرسال عبر واتساب مباشرة",
         "wa_rec_template": (
-‎            "مرحباً {cust}، تم استلام جهازك ({dev}) في مركز الصيانة.\n"
-‎            "رقم التذكرة: {tid}\n"
-‎            "موعد التسليم المتوقع: {exp}\n"
-‎            "شكراً لثقتك بنا."
+            "مرحباً {cust}، تم استلام جهازك ({dev}) في مركز الصيانة.\n"
+            "رقم التذكرة: {tid}\n"
+            "موعد التسليم المتوقع: {exp}\n"
+            "شكراً لثقتك بنا."
         ),
         "wa_bill_template": (
-‎            "مرحباً {cust}، جهازك ({dev}) جاهز للاستلام.\n"
-‎            "رقم التذكرة: {tid}\n"
-‎            "ما تم إنجازه: {rep}\n"
-‎            "الإجمالي شامل الضريبة (15%): {total}\n"
-‎            "حالة الدفع: {pay}"
+            "مرحباً {cust}، جهازك ({dev}) جاهز للاستلام.\n"
+            "رقم التذكرة: {tid}\n"
+            "ما تم إنجازه: {rep}\n"
+            "الإجمالي شامل الضريبة (15%): {total}\n"
+            "حالة الدفع: {pay}"
         ),
         "overdue_badge": "⏰ متأخرة عن موعد التسليم ({exp})",
         "due_today_badge": "📅 موعد التسليم اليوم ({exp})",
@@ -1404,19 +1404,19 @@ TEXTS = {
         "qa_lbl": "قائمة فحص الجودة قبل التسليم:",
         "qa_prefix": "فحص الجودة",
         "qa_opts": [
-‎            "فحص الشحن والبطارية",
-‎            "اختبار الشاشة واللمس",
-‎            "اختبار الكاميرا والصوت",
-‎            "اختبار الشبكة والواي فاي",
-‎            "تنظيف الجهاز وإزالة البصمات",
+            "فحص الشحن والبطارية",
+            "اختبار الشاشة واللمس",
+            "اختبار الكاميرا والصوت",
+            "اختبار الشبكة والواي فاي",
+            "تنظيف الجهاز وإزالة البصمات",
         ],
         "cost_sec": "#### 2️⃣ تفصيل التكلفة (قطع الغيار + أجور الصيانة) والتقرير الفني",
         "decision_lbl": "الإجراء / التشخيص النهائي",
         "decision_opts": [
-‎            "إصلاح عطل / استبدال قطعة",
-‎            "صيانة برمجية ونظام",
-‎            "صيانة وقائية وتنظيف",
-‎            "توصية باستبدال الجهاز",
+            "إصلاح عطل / استبدال قطعة",
+            "صيانة برمجية ونظام",
+            "صيانة وقائية وتنظيف",
+            "توصية باستبدال الجهاز",
         ],
         "parts_cost_lbl": "تكلفة قطع الغيار (ر.س)",
         "labor_cost_lbl": "أجور الصيانة / اليد (ر.س)",
@@ -1428,8 +1428,8 @@ TEXTS = {
         "maint_hist_fmt": "الفني ({tech}): {rep} | التكلفة: {cost} -> {stage}",
         "saved_diag_msg": "✅ تم حفظ عمل الفني للتذكرة `{tid}`.",
         "saved_diag_moved_msg": (
-‎            "✅ تم حفظ عمل الفني للتذكرة `{tid}` ونقلها إلى **الحساب** "
-‎            "— اختر **«💳 الحساب»** من شريط الأقسام بالأعلى."
+            "✅ تم حفظ عمل الفني للتذكرة `{tid}` ونقلها إلى **الحساب** "
+            "— اختر **«💳 الحساب»** من شريط الأقسام بالأعلى."
         ),
         "bill_title": "💳 قسم الحساب — الفوترة الضريبية (15%) وتأكيد الدفع",
         "bill_caption": "احتساب تلقائي لقطع الغيار وأجور الصيانة والخصم وضريبة 15% مع إشعار واتساب وطباعة الفاتورة.",
@@ -1449,7 +1449,7 @@ TEXTS = {
         "discount_lbl": "الخصم (ر.س)",
         "vat_chk_lbl": "تطبيق ضريبة القيمة المضافة (15%)",
         "bill_summary_line": (
-‎            "**قطع الغيار:** `{parts}` &nbsp;|&nbsp; **أجور الصيانة:** `{labor}` "
+            "**قطع الغيار:** `{parts}` &nbsp;|&nbsp; **أجور الصيانة:** `{labor}` "
             "&nbsp;|&nbsp; **الخصم:** `{disc}` &nbsp;|&nbsp; **ضريبة 15%:** `{vat}` "
             "&nbsp;|&nbsp; **الإجمالي النهائي:** `{total}`"
         ),
@@ -1521,18 +1521,18 @@ TEXTS = {
         "clear_all": "🗑️ مسح جميع التذاكر",
         "about_title": "📌 نبذة عن النظام والسياسات التشغيلية",
         "about_desc": (
-‎            "منصة متكاملة لإدارة مراكز الصيانة والدعم الفني تربط الاستقبال بالصيانة والحساب "
-‎            "والإدارة في مسار رقمي موحد مع فحص الجودة، تنبيهات مواعيد التسليم، والفوترة الضريبية."
+            "منصة متكاملة لإدارة مراكز الصيانة والدعم الفني تربط الاستقبال بالصيانة والحساب "
+            "والإدارة في مسار رقمي موحد مع فحص الجودة، تنبيهات مواعيد التسليم، والفوترة الضريبية."
         ),
         "mgr_creds_title": "#### 🔑 بيانات دخول قسم المدير (لمسؤولي التوظيف والمستعرضين)",
         "mgr_pin_line": "**رقم الدخول الخاص بالمدير:** `{pin}`",
         "mgr_pin_hint": "انتقل إلى قسم «المدير» وأدخل الرقم أعلاه لتجربة التحليلات المالية، حساب صافي الأرباح، تصدير البيانات، والتقرير الموحد.",
         "feats_title": "#### ✨ أبرز الإضافات والمزايا التشغيلية:",
         "feats": [
-‎            "- **تفصيل قطع الغيار وأجور اليد:** فصل تكلفة القطع عن أجور الصيانة لحساب صافي الأرباح بدقة في لوحة المدير.",
-‎            "- **مراقبة مواعيد التسليم:** تنبيهات تلقائية للتذاكر المتأخرة أو المستحقة اليوم.",
-‎            "- **إشعارات واتساب الجاهزة:** إرسال تفاصيل الاستلام أو الفاتورة الضريبية للعميل بضغطة زر.",
-‎            "- **سجل العميل المتكرر وفحص الجودة:** كشف الزيارات السابقة وتوثيق اختبارات الجهاز قبل التسليم.",
+            "- **تفصيل قطع الغيار وأجور اليد:** فصل تكلفة القطع عن أجور الصيانة لحساب صافي الأرباح بدقة في لوحة المدير.",
+            "- **مراقبة مواعيد التسليم:** تنبيهات تلقائية للتذاكر المتأخرة أو المستحقة اليوم.",
+            "- **إشعارات واتساب الجاهزة:** إرسال تفاصيل الاستلام أو الفاتورة الضريبية للعميل بضغطة زر.",
+            "- **سجل العميل المتكرر وفحص الجودة:** كشف الزيارات السابقة وتوثيق اختبارات الجهاز قبل التسليم.",
         ],
     },
     "en": {
@@ -2219,7 +2219,7 @@ selected_dept_idx = st.radio(
 st.session_state.active_dept_idx = selected_dept_idx
 
 # ==========================================
-‎# 0. الاستقبال / Reception
+# 0. الاستقبال / Reception
 # ==========================================
 if selected_dept_idx == 0:
     st.subheader(t["rec_title"])
@@ -2334,7 +2334,7 @@ if selected_dept_idx == 0:
                 issue_val = f"{tags_prefix}{raw_issue}".strip()
 
                 age_unit = (
-‎                    "سنوات"
+                    "سنوات"
                     if cur_lang == "ar" and device_age != 1
                     else ("سنة" if cur_lang == "ar" else "yrs")
                 )
@@ -2533,7 +2533,7 @@ if selected_dept_idx == 0:
                     )
 
 # ==========================================
-‎# 1. الصيانة / Maintenance
+# 1. الصيانة / Maintenance
 # ==========================================
 elif selected_dept_idx == 1:
     st.subheader(t["maint_title"])
@@ -2607,9 +2607,9 @@ elif selected_dept_idx == 1:
             st.markdown(t["repair_write_sec"])
             cur_rep = str(row.get("repaired_text", ""))
             empty_markers = [
-‎                "لم يُسجل عمل الفني بعد",
+                "لم يُسجل عمل الفني بعد",
                 "No technician work logged yet",
-‎                "لم يُسجل بعد",
+                "لم يُسجل بعد",
                 "Not logged yet",
             ]
             default_rep_val = "" if cur_rep in empty_markers else tr_val(cur_rep, cur_lang)
@@ -2731,7 +2731,7 @@ elif selected_dept_idx == 1:
                 st.rerun()
 
 # ==========================================
-‎# 2. الحساب / Billing
+# 2. الحساب / Billing
 # ==========================================
 elif selected_dept_idx == 2:
     st.subheader(t["bill_title"])
@@ -2988,7 +2988,7 @@ elif selected_dept_idx == 2:
             )
 
 # ==========================================
-‎# 3. المدير / Manager
+# 3. المدير / Manager
 # ==========================================
 elif selected_dept_idx == 3:
     st.subheader(t["mgr_title"])
@@ -3185,7 +3185,7 @@ elif selected_dept_idx == 3:
                         key=f"ed_stage_{ek}",
                     )
                     ed_stage_db = {
-‎                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
+                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
                         "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing",
                     }[ed_stage_lbl]
                 with ec4:
@@ -3406,7 +3406,7 @@ elif selected_dept_idx == 3:
                 add_brand = st.selectbox(t["brand"], lang_brands_map[add_dtype], key=f"add_brand_{cur_lang}")
                 add_specs = st.text_input(
                     t["mgr_specs_lbl"],
-‎                    "128 جيجابايت | نظام أندرويد | 2 سنوات" if cur_lang == "ar" else "128 GB | Android | 2 yrs",
+                    "128 جيجابايت | نظام أندرويد | 2 سنوات" if cur_lang == "ar" else "128 GB | Android | 2 yrs",
                     key=f"add_specs_{cur_lang}",
                 )
                 add_issue = st.text_input(t["init_note"], t["mgr_new_issue_def"], key=f"add_issue_{cur_lang}")
@@ -3415,7 +3415,7 @@ elif selected_dept_idx == 3:
                 if st.button(t["mgr_create_btn"], use_container_width=True, key="mgr_create_submit"):
                     new_mgr_tid = generate_unique_ticket_id()
                     add_stage_db = {
-‎                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
+                        "الاستقبال": "Reception", "الصيانة": "Maintenance", "الحساب": "Billing",
                         "Reception": "Reception", "Maintenance": "Maintenance", "Billing": "Billing",
                     }[add_stage_lbl]
                     new_hist = append_history(
@@ -3522,8 +3522,8 @@ elif selected_dept_idx == 3:
                     "expected_delivery_v": "التسليم المتوقع",
                 })
                 ar_cols = [
-‎                    "رقم التذكرة", "العميل", "الجوال", "الجهاز", "الماركة",
-‎                    "الرقم التسلسلي", "القسم", "الدفع", "الفني", "الإجمالي", "التسليم المتوقع",
+                    "رقم التذكرة", "العميل", "الجوال", "الجهاز", "الماركة",
+                    "الرقم التسلسلي", "القسم", "الدفع", "الفني", "الإجمالي", "التسليم المتوقع",
                 ]
                 render_responsive_table(
                     mgr_tbl[ar_cols],
@@ -3595,7 +3595,7 @@ elif selected_dept_idx == 3:
                 st.rerun()
 
 # ==========================================
-‎# 4. نبذة عن الموقع / About
+# 4. نبذة عن الموقع / About
 # ==========================================
 elif selected_dept_idx == 4:
     st.subheader(t["about_title"])
