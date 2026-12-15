@@ -539,9 +539,10 @@ def parse_sar_amount(val_str):
         return 0.0
     if isinstance(val_str, (int, float)):
         return float(val_str) if not pd.isna(val_str) else 0.0
-    cleaned = re.sub(r"[^\d.]", "", normalize_digits(val_str).replace(",", ""))
+    norm = normalize_digits(str(val_str)).replace(",", "")
+    match = re.search(r"\d+(?:\.\d+)?", norm)
     try:
-        return float(cleaned) if cleaned else 0.0
+        return float(match.group(0)) if match else 0.0
     except ValueError:
         return 0.0
 
